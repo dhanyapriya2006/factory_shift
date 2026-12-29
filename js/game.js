@@ -465,6 +465,7 @@ FactoryShift.Game = class Game {
       let target = wk.taskTarget;
       let isPatrol = false;
       if (!target) {
+        if (wk.assignedMachineId) continue; // Stay stationed at assigned machine
         if (!wk.path || wk.path.length < 2) continue;
         target = wk.path[wk.targetIndex];
         isPatrol = true;
