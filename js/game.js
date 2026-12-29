@@ -122,7 +122,14 @@ FactoryShift.Game = class Game {
     this.steamVents = this.level.steamVents.map((v) => FactoryShift.Entities.createSteamVent(v));
     this.drones = this.level.drones.map((d) => FactoryShift.Entities.createDrone(d));
     this.storageAreas = (this.level.storageAreas || []).map((s) => ({ ...s }));
-    this.machines = (this.level.machines || []).map((m) => ({ ...m }));
+    this.machines = (this.level.machines || []).map((m) => ({
+      ...m,
+      status: 'RUNNING',
+      heat: Math.floor(Math.random() * 25),
+      efficiency: 100,
+      prodTimer: 0,
+      prodInterval: m.type === 'press' ? 14 : m.type === 'cnc' ? 16 : 18,
+    }));
     this.workers = (this.level.workers || []).map((wk) => ({
       ...wk,
       x: wk.path[0].x,
@@ -215,6 +222,7 @@ FactoryShift.Game = class Game {
     this.updatePlayer(dt);
     this.updateCrates(dt);
     this.updateHazards(dt);
+    this.updateMachines(dt);
     this.updateWorkers(dt);
     this.particles.update(dt);
 
@@ -275,6 +283,49 @@ FactoryShift.Game = class Game {
       }
     }
     return solids;
+  }
+
+  updateMachines(dt) {
+    for (const m of this.machines) {
+      if (m.status === 'RUNNING') {
+        const heatRate = m.type === 'generator' ? 3.2 : 4.2;
+        m.heat = Math.min(100, m.heat + heatRate * dt);
+        m.efficiency = Math.round(Math.max(40, 100 - m.heat * 0.45));
+        m.prodTimer += dt * (m.efficiency / 100);
+
+        if (m.prodTimer >= m.prodInterval) {
+          m.prodTimer = 0;
+          if (m.type === 'press' || m.type === 'cnc') {
+            this.spawnCrate();
+            this.score += 25;
+            this.particles.burst(m.x + m.w / 2, m.y + m.h / 2, '#f59e0b', 8, 60);
+            this.particles.floatingText(m.x + m.w / 2, m.y, '+25 PROD', '#fbbf24');
+          } else if (m.type === 'generator') {
+            // Generator gives a tiny cooling pulse to other machines
+            this.machines.forEach((other) => {
+              if (other.id !== m.id) other.heat = Math.max(0, other.heat - 10);
+            });
+            this.particles.floatingText(m.x + m.w / 2, m.y, 'COOL PULSE', '#22d3ee');
+          }
+        }
+
+        if (m.heat >= 100) {
+          m.status = 'OVERHEAT';
+          m.efficiency = 20;
+          this.audio.playError();
+          this.particles.steam(m.x + m.w / 2, m.y + m.h / 2, 6);
+          this.ui.setStatus(`${m.label} overheated! Press E/Space nearby to service.`);
+        }
+      } else {
+        // Slowly cool on its own while overheated
+        m.heat = Math.max(0, m.heat - 2.5 * dt);
+        m.efficiency = 20;
+        if (m.heat <= 20) {
+          m.status = 'RUNNING';
+          m.efficiency = 90;
+        }
+      }
+    }
   }
 
   updateWorkers(dt) {
@@ -428,6 +479,29 @@ FactoryShift.Game = class Game {
       }
     }
 
+    // 1b. Check nearby interactive machine when not carrying
+    if (!p.carrying) {
+      for (const m of this.machines) {
+        const cx = m.x + m.w / 2;
+        const cy = m.y + m.h / 2;
+        if (Math.hypot(p.x - cx, p.y - cy) < Math.max(m.w, m.h) * 0.65 + 24) {
+          const wasHot = m.status === 'OVERHEAT';
+          m.heat = 0;
+          m.status = 'RUNNING';
+          m.efficiency = 100;
+          m.prodTimer = Math.min(m.prodInterval - 1, m.prodTimer + 4);
+          const bonus = wasHot ? 50 : 20;
+          this.score += bonus;
+          this.saveHighScore();
+          this.audio.playSwitch();
+          this.particles.burst(cx, cy, '#10b981', 12, 85);
+          this.particles.floatingText(cx, m.y - 6, wasHot ? 'SERVICED +50' : 'BOOST +20', '#10b981');
+          this.ui.setStatus(`${m.label} serviced — operating at 100% efficiency.`);
+          return;
+        }
+      }
+    }
+
     // 2. Drop carried crate
     if (p.carrying) {
       const crate = this.crates.find((c) => c.id === p.carrying);
@@ -506,11 +580,11 @@ FactoryShift.Game = class Game {
     const quotaPct = this.level.quota > 0 ? Math.min(100, (this.delivered / this.level.quota) * 100) : 0;
     const timePct = this.level.timeLimit > 0 ? Math.max(0, Math.min(100, (this.timeLeft / this.level.timeLimit) * 100)) : 0;
     const workerCount = this.workers.length + 1; // Ambient operators + player forklift
-    const integrityFactor = (this.lives / FactoryShift.Config.MAX_LIVES) * 70;
-    const loadFactor = this.level.maxCrates > 0
-      ? Math.max(0, 1 - this.crates.length / (this.level.maxCrates + 2)) * 30
-      : 30;
-    const efficiencyPct = Math.round(Math.max(0, Math.min(100, integrityFactor + loadFactor)));
+    const machineAvg = this.machines.length > 0
+      ? this.machines.reduce((sum, m) => sum + (m.efficiency || 100), 0) / this.machines.length
+      : 100;
+    const integrityFactor = (this.lives / FactoryShift.Config.MAX_LIVES) * 40;
+    const efficiencyPct = Math.round(Math.max(0, Math.min(100, machineAvg * 0.6 + integrityFactor)));
 
     this.ui.updateHUD({
       level: `${this.levelIndex + 1} / ${FactoryShift.Levels.length}`,

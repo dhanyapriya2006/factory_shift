@@ -42,7 +42,7 @@ FactoryShift.Renderer = class Renderer {
     level.walls.forEach((w) => this.drawWall(ctx, w));
 
     // 7b. Industrial machines
-    (state.machines || []).forEach((m) => this.drawMachine(ctx, m, time));
+    (state.machines || []).forEach((m) => this.drawMachine(ctx, m, time, state.player));
 
     // 7c. Ambient NPC factory workers
     (state.workers || []).forEach((wk) => this.drawWorker(ctx, wk, time));
@@ -171,24 +171,33 @@ FactoryShift.Renderer = class Renderer {
     }
   }
 
-  drawMachine(ctx, m, time) {
+  drawMachine(ctx, m, time, player) {
+    const cx = m.x + m.w / 2;
+    const cy = m.y + m.h / 2 + 2;
+    const near = player && !player.carrying && Math.hypot(player.x - cx, player.y - (m.y + m.h / 2)) < Math.max(m.w, m.h) * 0.65 + 24;
+    const isHot = m.status === 'OVERHEAT';
+
+    // Interactive highlight when player is near
+    if (near) {
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(m.x - 4, m.y - 4, m.w + 8, m.h + 8);
+    }
+
     // Drop shadow
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.fillRect(m.x + 3, m.y + 5, m.w, m.h);
 
     // Steel chassis
-    ctx.fillStyle = '#243040';
+    ctx.fillStyle = isHot ? '#3b1d1d' : '#243040';
     ctx.fillRect(m.x, m.y, m.w, m.h);
-    ctx.strokeStyle = '#4b5e76';
+    ctx.strokeStyle = isHot ? '#ef4444' : '#4b5e76';
     ctx.lineWidth = 2;
     ctx.strokeRect(m.x, m.y, m.w, m.h);
 
     // Top yellow caution bar
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = isHot ? '#ef4444' : '#f59e0b';
     ctx.fillRect(m.x + 2, m.y + 2, m.w - 4, 5);
-
-    const cx = m.x + m.w / 2;
-    const cy = m.y + m.h / 2 + 2;
 
     if (m.type === 'press') {
       const piston = Math.sin(time * 5) * 4;
@@ -221,17 +230,24 @@ FactoryShift.Renderer = class Renderer {
     }
 
     // Status LED
-    const ledOn = Math.sin(time * 4 + m.x) > -0.2;
-    ctx.fillStyle = ledOn ? '#10b981' : '#065f46';
+    const ledOn = Math.sin(time * (isHot ? 14 : 4) + m.x) > -0.2;
+    ctx.fillStyle = isHot ? (ledOn ? '#ef4444' : '#7f1d1d') : (ledOn ? '#10b981' : '#065f46');
     ctx.beginPath();
     ctx.arc(m.x + m.w - 10, m.y + 12, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Label
+    // Label & live efficiency
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 8px ui-monospace, monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(m.label, cx, m.y + m.h - 5);
+    ctx.fillText(near ? '[E] SERVICE' : `${m.label} ${m.efficiency || 100}%`, cx, m.y + m.h - 5);
+
+    // Heat / efficiency bar
+    const heatPct = Math.max(0, Math.min(1, (m.heat || 0) / 100));
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(m.x + 6, m.y + m.h + 2, m.w - 12, 4);
+    ctx.fillStyle = isHot ? '#ef4444' : heatPct > 0.65 ? '#f59e0b' : '#10b981';
+    ctx.fillRect(m.x + 6, m.y + m.h + 2, (m.w - 12) * heatPct, 4);
   }
 
   drawWorker(ctx, wk, time) {
