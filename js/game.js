@@ -168,6 +168,8 @@ FactoryShift.Game = class Game {
     this.lives = FactoryShift.Config.MAX_LIVES;
     this.timeLeft = this.level.timeLimit;
     this.spawnTimer = 1.2;
+    this.inventory = { raw: 20, storage: 0, finished: 0, maxRaw: 40 };
+    if (this.ui.updateInventory) this.ui.updateInventory(this.inventory);
 
     if (spawnInitial) {
       this.spawnCrate(0);
@@ -335,6 +337,14 @@ FactoryShift.Game = class Game {
     if (this.ui.updateMachineControls) this.ui.updateMachineControls(this.machines);
   }
 
+  restockRaw(amount = 10) {
+    if (!this.inventory) return;
+    this.inventory.raw = Math.min(this.inventory.maxRaw, this.inventory.raw + amount);
+    this.audio.playGrab();
+    this.ui.setStatus(`Restocked +${amount} raw materials (${this.inventory.raw}/${this.inventory.maxRaw}).`);
+    if (this.ui.updateInventory) this.ui.updateInventory(this.inventory);
+  }
+
   updateMachines(dt) {
     for (const m of this.machines) {
       if (!m.powered) {
@@ -342,6 +352,15 @@ FactoryShift.Game = class Game {
         m.efficiency = 0;
         m.heat = Math.max(0, m.heat - 8 * dt);
         continue;
+      }
+
+      if (m.status === 'STARVED') {
+        if (this.inventory.raw >= 2) {
+          m.status = 'RUNNING';
+        } else {
+          m.efficiency = 0;
+          continue;
+        }
       }
 
       if (m.status === 'RUNNING') {
@@ -353,16 +372,28 @@ FactoryShift.Game = class Game {
         if (m.prodTimer >= m.prodInterval) {
           m.prodTimer = 0;
           if (m.type === 'press' || m.type === 'cnc') {
+            if (this.inventory.raw < 2) {
+              m.status = 'STARVED';
+              m.efficiency = 0;
+              this.audio.playError();
+              this.particles.floatingText(m.x + m.w / 2, m.y, 'NO RAW!', '#ef4444');
+              this.ui.setStatus(`${m.label} paused — insufficient raw materials! Click +10 RAW.`);
+              continue;
+            }
+            this.inventory.raw -= 2;
+            this.inventory.storage += 1;
             this.spawnCrate();
             this.score += 25;
             this.particles.burst(m.x + m.w / 2, m.y + m.h / 2, '#f59e0b', 8, 60);
             this.particles.floatingText(m.x + m.w / 2, m.y, '+25 PROD', '#fbbf24');
           } else if (m.type === 'generator') {
+            this.inventory.raw = Math.min(this.inventory.maxRaw, this.inventory.raw + 2);
             this.machines.forEach((other) => {
               if (other.id !== m.id) other.heat = Math.max(0, other.heat - 10);
             });
-            this.particles.floatingText(m.x + m.w / 2, m.y, 'COOL PULSE', '#22d3ee');
+            this.particles.floatingText(m.x + m.w / 2, m.y, 'COOL +2 RAW', '#22d3ee');
           }
+          if (this.ui.updateInventory) this.ui.updateInventory(this.inventory);
         }
 
         if (m.heat >= 100) {
@@ -541,6 +572,11 @@ FactoryShift.Game = class Game {
     if (crate.type === bay.type) {
       const info = FactoryShift.Config.CRATE_TYPES[crate.type];
       this.delivered += 1;
+      if (this.inventory) {
+        if (this.inventory.storage > 0) this.inventory.storage -= 1;
+        this.inventory.finished += 1;
+        if (this.ui.updateInventory) this.ui.updateInventory(this.inventory);
+      }
       const pts = 100 + Math.round(Math.max(0, crate.maxAge - crate.age) * 3);
       this.score += pts;
       this.saveHighScore();

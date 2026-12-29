@@ -550,6 +550,31 @@ kbd {
   color: #f8fafc;
 }
 
+/* Operations & Inventory Bar */
+.ops-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inventory-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.inv-item strong {
+  color: #f8fafc;
+}
+
 /* Machine Controls Bar */
 .machine-controls {
   display: flex;

@@ -215,8 +215,16 @@
       </section>
     </main>
 
-    <!-- Machine Control Panel -->
-    <section id="machine-controls" class="machine-controls" aria-label="Machine Controls"></section>
+    <!-- Inventory & Machine Control Panel -->
+    <section class="ops-bar" aria-label="Operations Panel">
+      <div class="inventory-bar">
+        <span class="inv-item">RAW: <strong id="inv-raw">20</strong></span>
+        <span class="inv-item">STORAGE: <strong id="inv-storage">0</strong></span>
+        <span class="inv-item">FINISHED: <strong id="inv-finished">0</strong></span>
+        <button id="btn-restock" type="button" class="mc-toggle">+10 RAW</button>
+      </div>
+      <div id="machine-controls" class="machine-controls" aria-label="Machine Controls"></div>
+    </section>
 
     <!-- Bottom Status Bar -->
     <footer class="footer-bar">

@@ -29,6 +29,15 @@
     menuSoundLabel: document.getElementById('menu-sound-label'),
     machineControlsEl: document.getElementById('machine-controls'),
 
+    updateInventory(inv) {
+      const r = document.getElementById('inv-raw');
+      const s = document.getElementById('inv-storage');
+      const f = document.getElementById('inv-finished');
+      if (r) r.textContent = `${inv.raw}/${inv.maxRaw}`;
+      if (s) s.textContent = String(inv.storage);
+      if (f) f.textContent = String(inv.finished);
+    },
+
     buildMachineControls(machines, gameRef) {
       if (!this.machineControlsEl) return;
       this.machineControlsEl.innerHTML = '';
@@ -180,6 +189,12 @@
   document.getElementById('btn-vic-menu').addEventListener('click', () =>
     game.setState(FactoryShift.Config.STATES.MENU)
   );
+
+  // Inventory restock button
+  const btnRestock = document.getElementById('btn-restock');
+  if (btnRestock) {
+    btnRestock.addEventListener('click', () => game.restockRaw(10));
+  }
 
   game.start();
 })();
