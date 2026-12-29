@@ -390,6 +390,7 @@ FactoryShift.Game = class Game {
 
       if (m.status === 'RUNNING') {
         const assignedCount = this.workers.filter((wk) => wk.assignedMachineId === m.id).length;
+        m.assignedWorkers = assignedCount;
         const workerBoost = 1 + assignedCount * 0.35;
         const heatMult = Math.max(0.4, 1 - assignedCount * 0.3);
         const baseHeat = m.type === 'generator' ? 3.2 : 4.2;

@@ -49,6 +49,7 @@
           <button type="button" class="mc-toggle" data-mid="${m.id}">${m.powered ? 'ON' : 'OFF'}</button>
           <input type="range" class="mc-speed" data-sid="${m.id}" min="0.5" max="2.0" step="0.1" value="${m.speedMult.toFixed(1)}" aria-label="${m.label} Speed" />
           <span class="mc-speed-val" data-sv="${m.id}">${m.speedMult.toFixed(1)}x</span>
+          <span class="mc-workers" data-wv="${m.id}">👷0</span>
           <span class="mc-eff" data-ev="${m.id}">${m.efficiency}%</span>
         `;
         card.querySelector('.mc-toggle').addEventListener('click', () => gameRef.toggleMachinePower(m.id));
@@ -62,12 +63,16 @@
       machines.forEach((m) => {
         const btn = this.machineControlsEl.querySelector(`[data-mid="${m.id}"]`);
         const sv = this.machineControlsEl.querySelector(`[data-sv="${m.id}"]`);
+        const wv = this.machineControlsEl.querySelector(`[data-wv="${m.id}"]`);
         const ev = this.machineControlsEl.querySelector(`[data-ev="${m.id}"]`);
         if (btn) {
-          btn.textContent = m.powered ? (m.status === 'OVERHEAT' ? 'HOT' : 'ON') : 'OFF';
-          btn.classList.toggle('off', !m.powered || m.status === 'OVERHEAT');
+          btn.textContent = m.powered ? (m.status === 'OVERHEAT' ? 'HOT' : m.status === 'STARVED' ? 'RAW' : 'ON') : 'OFF';
+          btn.classList.toggle('off', !m.powered || m.status === 'OVERHEAT' || m.status === 'STARVED');
         }
-        if (sv) sv.textContent = `${m.speedMult.toFixed(1)}x`;
+        const workersAssigned = m.assignedWorkers || 0;
+        const effMult = m.speedMult * (1 + workersAssigned * 0.35);
+        if (sv) sv.textContent = `${effMult.toFixed(1)}x`;
+        if (wv) wv.textContent = `👷${workersAssigned}`;
         if (ev) ev.textContent = `${m.efficiency}%`;
       });
     },
