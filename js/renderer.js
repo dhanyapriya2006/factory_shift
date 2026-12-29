@@ -247,6 +247,24 @@ FactoryShift.Renderer = class Renderer {
     ctx.textAlign = 'center';
     ctx.fillText(near ? '[E] SERVICE' : `${m.label} ${m.efficiency || 100}%`, cx, m.y + m.h - 5);
 
+    // Malfunction warning indicator (OVERHEAT or STARVED)
+    if (m.status === 'OVERHEAT' || m.status === 'STARVED') {
+      const pulse = 0.65 + Math.sin(time * 12) * 0.35;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.fillStyle = m.status === 'OVERHEAT' ? '#ef4444' : '#f59e0b';
+      ctx.beginPath();
+      ctx.moveTo(cx, m.y - 16);
+      ctx.lineTo(cx - 9, m.y - 2);
+      ctx.lineTo(cx + 9, m.y - 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 9px ui-monospace, monospace';
+      ctx.fillText('!', cx, m.y - 5);
+      ctx.restore();
+    }
+
     // Heat / efficiency bar
     const heatPct = Math.max(0, Math.min(1, (m.heat || 0) / 100));
     ctx.fillStyle = 'rgba(0,0,0,0.55)';
@@ -514,6 +532,15 @@ FactoryShift.Renderer = class Renderer {
   drawDrone(ctx, drone, time) {
     ctx.save();
     ctx.translate(drone.x, drone.y);
+
+    // Animated hazard proximity warning ring
+    const ringAlpha = 0.18 + Math.sin(time * 8) * 0.1;
+    ctx.strokeStyle = `rgba(239, 68, 68, ${ringAlpha})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, drone.radius + 9 + Math.sin(time * 6) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+
     ctx.rotate(drone.angle);
 
     // Shadow
