@@ -486,6 +486,10 @@ FactoryShift.Game = class Game {
   updateWorkers(dt) {
     const obstacles = this.getSolidObstacles();
     for (const wk of this.workers) {
+      if (wk.stunTimer > 0) {
+        wk.stunTimer = Math.max(0, wk.stunTimer - dt);
+        continue;
+      }
       if (wk.taskCooldown > 0) wk.taskCooldown = Math.max(0, wk.taskCooldown - dt);
 
       let target = wk.taskTarget;
@@ -648,6 +652,13 @@ FactoryShift.Game = class Game {
         if (Math.hypot(this.player.x - v.x, this.player.y - v.y) < v.radius + this.player.radius - 4) {
           this.damagePlayer('Hit by steam vent!');
         }
+        for (const wk of this.workers) {
+          if ((wk.stunTimer || 0) <= 0 && Math.hypot(wk.x - v.x, wk.y - v.y) < v.radius + (wk.radius || 13)) {
+            wk.stunTimer = 1.6;
+            this.particles.floatingText(wk.x, wk.y - 16, 'STUNNED!', '#f59e0b');
+            this.ui.setStatus(`${wk.name} caught in steam vent — recovering.`);
+          }
+        }
       }
     }
 
@@ -667,6 +678,14 @@ FactoryShift.Game = class Game {
 
       if (Math.hypot(this.player.x - d.x, this.player.y - d.y) < d.radius + this.player.radius - 3) {
         this.damagePlayer('Collided with patrol drone!');
+      }
+      for (const wk of this.workers) {
+        if ((wk.stunTimer || 0) <= 0 && Math.hypot(wk.x - d.x, wk.y - d.y) < d.radius + (wk.radius || 13)) {
+          wk.stunTimer = 1.8;
+          this.particles.burst(wk.x, wk.y, '#ef4444', 8, 60);
+          this.particles.floatingText(wk.x, wk.y - 16, 'STUNNED!', '#ef4444');
+          this.ui.setStatus(`${wk.name} hit by patrol drone — recovering.`);
+        }
       }
     }
   }
@@ -820,8 +839,9 @@ FactoryShift.Game = class Game {
     const machineAvg = this.machines.length > 0
       ? this.machines.reduce((sum, m) => sum + (m.efficiency || 100), 0) / this.machines.length
       : 100;
+    const stunnedCount = this.workers.filter((wk) => (wk.stunTimer || 0) > 0).length;
     const integrityFactor = (this.lives / FactoryShift.Config.MAX_LIVES) * 40;
-    const efficiencyPct = Math.round(Math.max(0, Math.min(100, machineAvg * 0.6 + integrityFactor)));
+    const efficiencyPct = Math.round(Math.max(0, Math.min(100, machineAvg * 0.6 + integrityFactor - stunnedCount * 10)));
 
     this.ui.updateHUD({
       level: `${this.levelIndex + 1} / ${FactoryShift.Levels.length}`,
