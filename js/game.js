@@ -21,6 +21,18 @@ FactoryShift.Game = class Game {
     this.storageAreas = [];
     this.machines = [];
     this.workers = [];
+    this.selectedWorkerId = null;
+
+    this._onCanvasClick = (e) => {
+      if (this.gameState !== FactoryShift.Config.STATES.PLAYING) return;
+      const rect = this.canvas.getBoundingClientRect();
+      const scaleX = this.canvas.width / rect.width;
+      const scaleY = this.canvas.height / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+      this.handleCanvasClick(mx, my);
+    };
+    this.canvas.addEventListener('click', this._onCanvasClick);
 
     this.score = 0;
     this.highScore = this.loadHighScore();
@@ -134,8 +146,16 @@ FactoryShift.Game = class Game {
       ...wk,
       x: wk.path[0].x,
       y: wk.path[0].y,
+      dirX: 1,
+      dirY: 0,
+      radius: 13,
       targetIndex: 1,
+      taskTarget: null,
+      taskMachineId: null,
+      taskCooldown: 0,
+      bobPhase: Math.random() * Math.PI * 2,
     }));
+    this.selectedWorkerId = this.workers.length ? this.workers[0].id : null;
     this.crates = [];
     this.particles.clear();
 
@@ -328,18 +348,102 @@ FactoryShift.Game = class Game {
     }
   }
 
-  updateWorkers(dt) {
+  handleCanvasClick(mx, my) {
+    // 1. Check if clicking a worker to select them
     for (const wk of this.workers) {
-      if (!wk.path || wk.path.length < 2) continue;
-      const target = wk.path[wk.targetIndex];
+      if (Math.hypot(mx - wk.x, my - wk.y) <= 22) {
+        this.selectedWorkerId = wk.id;
+        this.audio.playSwitch();
+        this.particles.burst(wk.x, wk.y, '#22d3ee', 6, 45);
+        this.ui.setStatus(`Selected ${wk.name}. Click a machine or floor spot to dispatch.`);
+        return;
+      }
+    }
+
+    // 2. If a worker is selected, dispatch them to a machine or floor point
+    const selected = this.workers.find((w) => w.id === this.selectedWorkerId);
+    if (!selected) return;
+
+    for (const m of this.machines) {
+      const cx = m.x + m.w / 2;
+      const cy = m.y + m.h / 2;
+      if (mx >= m.x - 10 && mx <= m.x + m.w + 10 && my >= m.y - 10 && my <= m.y + m.h + 10) {
+        selected.taskTarget = { x: cx, y: Math.min(510, m.y + m.h + 18) };
+        selected.taskMachineId = m.id;
+        this.particles.burst(cx, cy, '#fbbf24', 6, 40);
+        this.ui.setStatus(`${selected.name} dispatched to service ${m.label}.`);
+        return;
+      }
+    }
+
+    selected.taskTarget = {
+      x: Math.max(52, Math.min(908, mx)),
+      y: Math.max(52, Math.min(524, my)),
+    };
+    selected.taskMachineId = null;
+    this.particles.burst(selected.taskTarget.x, selected.taskTarget.y, '#22d3ee', 5, 35);
+    this.ui.setStatus(`${selected.name} moving to floor position.`);
+  }
+
+  updateWorkers(dt) {
+    const obstacles = this.getSolidObstacles();
+    for (const wk of this.workers) {
+      if (wk.taskCooldown > 0) wk.taskCooldown = Math.max(0, wk.taskCooldown - dt);
+
+      let target = wk.taskTarget;
+      let isPatrol = false;
+      if (!target) {
+        if (!wk.path || wk.path.length < 2) continue;
+        target = wk.path[wk.targetIndex];
+        isPatrol = true;
+      }
+
       const dx = target.x - wk.x;
       const dy = target.y - wk.y;
       const dist = Math.hypot(dx, dy);
-      if (dist < 3) {
-        wk.targetIndex = (wk.targetIndex + 1) % wk.path.length;
+
+      if (dist < 6) {
+        if (isPatrol) {
+          wk.targetIndex = (wk.targetIndex + 1) % wk.path.length;
+        } else if (wk.taskMachineId) {
+          const m = this.machines.find((mm) => mm.id === wk.taskMachineId);
+          if (m && wk.taskCooldown <= 0) {
+            m.heat = 0;
+            m.status = 'RUNNING';
+            m.efficiency = 100;
+            this.score += 30;
+            this.saveHighScore();
+            wk.taskCooldown = 2.0;
+            this.audio.playSwitch();
+            this.particles.burst(m.x + m.w / 2, m.y + m.h / 2, '#10b981', 10, 70);
+            this.particles.floatingText(m.x + m.w / 2, m.y - 4, `${wk.name} +30`, '#10b981');
+            this.ui.setStatus(`${wk.name} serviced ${m.label} (100% efficiency).`);
+          }
+          wk.taskTarget = null;
+          wk.taskMachineId = null;
+        } else {
+          wk.taskTarget = null;
+        }
       } else {
-        wk.x += (dx / dist) * wk.speed * dt;
-        wk.y += (dy / dist) * wk.speed * dt;
+        const moveSpd = isPatrol ? wk.speed : wk.speed * 1.45;
+        wk.dirX = dx / dist;
+        wk.dirY = dy / dist;
+        wk.x += wk.dirX * moveSpd * dt;
+        wk.y += wk.dirY * moveSpd * dt;
+        wk.bobPhase += dt * 11;
+      }
+
+      // Solid obstacle collision handling
+      for (const w of obstacles) {
+        if (this.circleRectOverlap(wk.x, wk.y, wk.radius, w)) {
+          const closestX = Math.max(w.x, Math.min(wk.x, w.x + w.w));
+          const closestY = Math.max(w.y, Math.min(wk.y, w.y + w.h));
+          const ox = wk.x - closestX;
+          const oy = wk.y - closestY;
+          const d = Math.hypot(ox, oy) || 1;
+          wk.x = closestX + (ox / d) * wk.radius;
+          wk.y = closestY + (oy / d) * wk.radius;
+        }
       }
     }
   }
@@ -619,6 +723,7 @@ FactoryShift.Game = class Game {
         storageAreas: this.storageAreas,
         machines: this.machines,
         workers: this.workers,
+        selectedWorkerId: this.selectedWorkerId,
         player: this.player,
         particles: this.particles,
       },

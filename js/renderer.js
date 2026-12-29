@@ -44,8 +44,10 @@ FactoryShift.Renderer = class Renderer {
     // 7b. Industrial machines
     (state.machines || []).forEach((m) => this.drawMachine(ctx, m, time, state.player));
 
-    // 7c. Ambient NPC factory workers
-    (state.workers || []).forEach((wk) => this.drawWorker(ctx, wk, time));
+    // 7c. Ambient & selectable NPC factory workers
+    (state.workers || []).forEach((wk) =>
+      this.drawWorker(ctx, wk, time, wk.id === state.selectedWorkerId)
+    );
 
     // 8. Ground crates
     state.crates.forEach((crate) => {
@@ -250,10 +252,19 @@ FactoryShift.Renderer = class Renderer {
     ctx.fillRect(m.x + 6, m.y + m.h + 2, (m.w - 12) * heatPct, 4);
   }
 
-  drawWorker(ctx, wk, time) {
-    const bob = Math.sin(time * 7 + wk.x * 0.1) * 1.2;
+  drawWorker(ctx, wk, time, selected = false) {
+    const bob = Math.sin(wk.bobPhase || time * 7 + wk.x * 0.1) * 1.4;
     ctx.save();
     ctx.translate(wk.x, wk.y + bob);
+
+    // Selection ring
+    if (selected) {
+      ctx.strokeStyle = '#22d3ee';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 17 + Math.sin(time * 6) * 1.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -278,6 +289,14 @@ FactoryShift.Renderer = class Renderer {
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.2;
     ctx.stroke();
+
+    // Name tag when selected
+    if (selected) {
+      ctx.fillStyle = '#22d3ee';
+      ctx.font = 'bold 8px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(wk.name, 0, -19);
+    }
 
     ctx.restore();
   }
