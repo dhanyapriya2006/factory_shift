@@ -364,10 +364,13 @@ FactoryShift.Game = class Game {
       }
 
       if (m.status === 'RUNNING') {
+        const assignedCount = this.workers.filter((wk) => wk.assignedMachineId === m.id).length;
+        const workerBoost = 1 + assignedCount * 0.35;
+        const heatMult = Math.max(0.4, 1 - assignedCount * 0.3);
         const baseHeat = m.type === 'generator' ? 3.2 : 4.2;
-        m.heat = Math.min(100, m.heat + baseHeat * m.speedMult * dt);
-        m.efficiency = Math.round(Math.max(40, 100 - m.heat * 0.45));
-        m.prodTimer += dt * m.speedMult * (m.efficiency / 100);
+        m.heat = Math.min(100, m.heat + baseHeat * m.speedMult * heatMult * dt);
+        m.efficiency = Math.round(Math.max(40, Math.min(100, 100 - m.heat * 0.45 + assignedCount * 8)));
+        m.prodTimer += dt * m.speedMult * workerBoost * (m.efficiency / 100);
 
         if (m.prodTimer >= m.prodInterval) {
           m.prodTimer = 0;
@@ -435,14 +438,16 @@ FactoryShift.Game = class Game {
       const cx = m.x + m.w / 2;
       const cy = m.y + m.h / 2;
       if (mx >= m.x - 10 && mx <= m.x + m.w + 10 && my >= m.y - 10 && my <= m.y + m.h + 10) {
+        selected.assignedMachineId = null; // Release previous assignment
         selected.taskTarget = { x: cx, y: Math.min(510, m.y + m.h + 18) };
         selected.taskMachineId = m.id;
         this.particles.burst(cx, cy, '#fbbf24', 6, 40);
-        this.ui.setStatus(`${selected.name} dispatched to service ${m.label}.`);
+        this.ui.setStatus(`${selected.name} reassigned to ${m.label}.`);
         return;
       }
     }
 
+    selected.assignedMachineId = null;
     selected.taskTarget = {
       x: Math.max(52, Math.min(908, mx)),
       y: Math.max(52, Math.min(524, my)),
@@ -475,16 +480,17 @@ FactoryShift.Game = class Game {
         } else if (wk.taskMachineId) {
           const m = this.machines.find((mm) => mm.id === wk.taskMachineId);
           if (m && wk.taskCooldown <= 0) {
+            wk.assignedMachineId = m.id;
             m.heat = 0;
             m.status = 'RUNNING';
             m.efficiency = 100;
             this.score += 30;
             this.saveHighScore();
-            wk.taskCooldown = 2.0;
+            wk.taskCooldown = 1.5;
             this.audio.playSwitch();
             this.particles.burst(m.x + m.w / 2, m.y + m.h / 2, '#10b981', 10, 70);
-            this.particles.floatingText(m.x + m.w / 2, m.y - 4, `${wk.name} +30`, '#10b981');
-            this.ui.setStatus(`${wk.name} serviced ${m.label} (100% efficiency).`);
+            this.particles.floatingText(m.x + m.w / 2, m.y - 4, `${wk.name} +35% SPD`, '#10b981');
+            this.ui.setStatus(`${wk.name} assigned to ${m.label} (+35% speed, -30% heat).`);
           }
           wk.taskTarget = null;
           wk.taskMachineId = null;
