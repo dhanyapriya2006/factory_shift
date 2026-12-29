@@ -36,6 +36,7 @@ FactoryShift.Game = class Game {
 
     this.score = 0;
     this.highScore = this.loadHighScore();
+    this.level2Unlocked = this.loadLevel2Unlock();
     this.delivered = 0;
     this.lives = FactoryShift.Config.MAX_LIVES;
     this.timeLeft = 0;
@@ -47,8 +48,27 @@ FactoryShift.Game = class Game {
     this._rafId = null;
 
     this.ui.updateHighScore(this.highScore);
+    if (this.ui.updateLevelUnlock) this.ui.updateLevelUnlock(this.level2Unlocked);
     this.loadLevel(0, false);
     this.setState(FactoryShift.Config.STATES.MENU);
+  }
+
+  loadLevel2Unlock() {
+    try {
+      return localStorage.getItem(FactoryShift.Config.LEVEL2_UNLOCK_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  unlockLevel2() {
+    this.level2Unlocked = true;
+    try {
+      localStorage.setItem(FactoryShift.Config.LEVEL2_UNLOCK_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+    if (this.ui.updateLevelUnlock) this.ui.updateLevelUnlock(true);
   }
 
   loadHighScore() {
@@ -737,6 +757,10 @@ FactoryShift.Game = class Game {
     this.score += timeBonus;
     this.saveHighScore();
     this.audio.playWin();
+
+    if (this.levelIndex === 0) {
+      this.unlockLevel2();
+    }
 
     if (this.levelIndex + 1 >= FactoryShift.Levels.length) {
       this.ui.showVictory(this.score, this.highScore);

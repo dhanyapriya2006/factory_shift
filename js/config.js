@@ -15,6 +15,7 @@ FactoryShift.Config = {
   MAX_LIVES: 3,
   INVULN_TIME: 1.5,
   HIGH_SCORE_KEY: 'g0298_factory_shift_highscore',
+  LEVEL2_UNLOCK_KEY: 'g0298_factory_shift_l2_unlocked',
 
   STATES: {
     MENU: 'MENU',

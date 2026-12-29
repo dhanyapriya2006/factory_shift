@@ -98,6 +98,13 @@
       this.menuHighScore.textContent = String(val).padStart(4, '0');
     },
 
+    updateLevelUnlock(unlocked) {
+      const btn = document.getElementById('btn-start-l2');
+      const badge = document.getElementById('l2-diff-badge');
+      if (btn) btn.disabled = !unlocked;
+      if (badge) badge.textContent = unlocked ? 'HAZARDOUS' : '🔒 LOCKED';
+    },
+
     setStatus(text) {
       this.statusMsg.textContent = text;
     },
