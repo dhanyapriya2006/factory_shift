@@ -204,6 +204,7 @@ FactoryShift.Levels = [
     storageAreas: [
       { id: 'stor-l2-a', label: 'RAW MAT', x: 64, y: 170, w: 108, h: 72, rackX: 64, rackY: 174, rackW: 44, rackH: 64, solid: true },
       { id: 'stor-l2-b', label: 'BUFFER', x: 64, y: 334, w: 108, h: 72, rackX: 64, rackY: 338, rackW: 44, rackH: 64, solid: true },
+      { id: 'stor-l2-c', label: 'PACKING', x: 640, y: 492, w: 112, h: 40, rackX: 646, rackY: 496, rackW: 100, rackH: 30, solid: true },
     ],
     machines: [
       { id: 'm-l2-press', type: 'press', label: 'PRESS-9', x: 210, y: 42, w: 92, h: 42, solid: true },
@@ -214,6 +215,7 @@ FactoryShift.Levels = [
     workers: [
       { id: 'w-l2-1', name: 'TECH-1', vest: '#38bdf8', hat: '#f8fafc', path: [{ x: 376, y: 185 }, { x: 440, y: 185 }], speed: 50 },
       { id: 'w-l2-2', name: 'TECH-2', vest: '#f59e0b', hat: '#fbbf24', path: [{ x: 456, y: 410 }, { x: 456, y: 496 }], speed: 44 },
+      { id: 'w-l2-3', name: 'TECH-3', vest: '#22c55e', hat: '#f8fafc', path: [{ x: 608, y: 120 }, { x: 608, y: 230 }], speed: 48 },
     ],
     barriers: [
       { id: 'bar-l2-1', kind: 'barrier', x: 392, y: 170, w: 16, h: 52, solid: true },
