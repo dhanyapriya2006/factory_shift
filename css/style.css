@@ -550,6 +550,66 @@ kbd {
   color: #f8fafc;
 }
 
+/* Machine Controls Bar */
+.machine-controls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.mc-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-family: var(--font-mono);
+}
+
+.mc-label {
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.mc-eff {
+  color: var(--accent-green);
+  min-width: 34px;
+  text-align: right;
+}
+
+.mc-toggle {
+  border: 1px solid #3c4b61;
+  border-radius: 4px;
+  padding: 2px 7px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.mc-toggle.off {
+  background: rgba(239, 68, 68, 0.18);
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.mc-speed {
+  width: 64px;
+  accent-color: var(--accent-amber);
+  cursor: pointer;
+}
+
+.mc-speed-val {
+  color: var(--accent-amber);
+  min-width: 30px;
+}
+
 /* Footer */
 .footer-bar {
   display: flex;

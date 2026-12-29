@@ -137,11 +137,16 @@ FactoryShift.Game = class Game {
     this.machines = (this.level.machines || []).map((m) => ({
       ...m,
       status: 'RUNNING',
+      powered: true,
+      speedMult: 1.0,
       heat: Math.floor(Math.random() * 25),
       efficiency: 100,
       prodTimer: 0,
       prodInterval: m.type === 'press' ? 14 : m.type === 'cnc' ? 16 : 18,
     }));
+    if (this.ui.buildMachineControls) {
+      this.ui.buildMachineControls(this.machines, this);
+    }
     this.workers = (this.level.workers || []).map((wk) => ({
       ...wk,
       x: wk.path[0].x,
@@ -305,13 +310,45 @@ FactoryShift.Game = class Game {
     return solids;
   }
 
+  toggleMachinePower(id) {
+    const m = this.machines.find((mm) => mm.id === id);
+    if (!m) return;
+    m.powered = !m.powered;
+    if (!m.powered) {
+      m.status = 'OFF';
+      m.efficiency = 0;
+      this.ui.setStatus(`${m.label} powered OFF (cooling).`);
+    } else {
+      m.status = m.heat >= 100 ? 'OVERHEAT' : 'RUNNING';
+      m.efficiency = m.status === 'OVERHEAT' ? 20 : Math.round(Math.max(40, 100 - m.heat * 0.45));
+      this.ui.setStatus(`${m.label} powered ON.`);
+    }
+    this.audio.playSwitch();
+    if (this.ui.updateMachineControls) this.ui.updateMachineControls(this.machines);
+    this.syncHUD();
+  }
+
+  setMachineSpeed(id, mult) {
+    const m = this.machines.find((mm) => mm.id === id);
+    if (!m) return;
+    m.speedMult = Math.max(0.5, Math.min(2.0, Number(mult) || 1.0));
+    if (this.ui.updateMachineControls) this.ui.updateMachineControls(this.machines);
+  }
+
   updateMachines(dt) {
     for (const m of this.machines) {
+      if (!m.powered) {
+        m.status = 'OFF';
+        m.efficiency = 0;
+        m.heat = Math.max(0, m.heat - 8 * dt);
+        continue;
+      }
+
       if (m.status === 'RUNNING') {
-        const heatRate = m.type === 'generator' ? 3.2 : 4.2;
-        m.heat = Math.min(100, m.heat + heatRate * dt);
+        const baseHeat = m.type === 'generator' ? 3.2 : 4.2;
+        m.heat = Math.min(100, m.heat + baseHeat * m.speedMult * dt);
         m.efficiency = Math.round(Math.max(40, 100 - m.heat * 0.45));
-        m.prodTimer += dt * (m.efficiency / 100);
+        m.prodTimer += dt * m.speedMult * (m.efficiency / 100);
 
         if (m.prodTimer >= m.prodInterval) {
           m.prodTimer = 0;
@@ -321,7 +358,6 @@ FactoryShift.Game = class Game {
             this.particles.burst(m.x + m.w / 2, m.y + m.h / 2, '#f59e0b', 8, 60);
             this.particles.floatingText(m.x + m.w / 2, m.y, '+25 PROD', '#fbbf24');
           } else if (m.type === 'generator') {
-            // Generator gives a tiny cooling pulse to other machines
             this.machines.forEach((other) => {
               if (other.id !== m.id) other.heat = Math.max(0, other.heat - 10);
             });
@@ -337,7 +373,6 @@ FactoryShift.Game = class Game {
           this.ui.setStatus(`${m.label} overheated! Press E/Space nearby to service.`);
         }
       } else {
-        // Slowly cool on its own while overheated
         m.heat = Math.max(0, m.heat - 2.5 * dt);
         m.efficiency = 20;
         if (m.heat <= 20) {
@@ -346,6 +381,7 @@ FactoryShift.Game = class Game {
         }
       }
     }
+    if (this.ui.updateMachineControls) this.ui.updateMachineControls(this.machines);
   }
 
   handleCanvasClick(mx, my) {

@@ -27,6 +27,41 @@
     btnMute: document.getElementById('btn-mute'),
     btnMenuSound: document.getElementById('btn-menu-sound'),
     menuSoundLabel: document.getElementById('menu-sound-label'),
+    machineControlsEl: document.getElementById('machine-controls'),
+
+    buildMachineControls(machines, gameRef) {
+      if (!this.machineControlsEl) return;
+      this.machineControlsEl.innerHTML = '';
+      machines.forEach((m) => {
+        const card = document.createElement('div');
+        card.className = 'mc-card';
+        card.innerHTML = `
+          <span class="mc-label">${m.label}</span>
+          <button type="button" class="mc-toggle" data-mid="${m.id}">${m.powered ? 'ON' : 'OFF'}</button>
+          <input type="range" class="mc-speed" data-sid="${m.id}" min="0.5" max="2.0" step="0.1" value="${m.speedMult.toFixed(1)}" aria-label="${m.label} Speed" />
+          <span class="mc-speed-val" data-sv="${m.id}">${m.speedMult.toFixed(1)}x</span>
+          <span class="mc-eff" data-ev="${m.id}">${m.efficiency}%</span>
+        `;
+        card.querySelector('.mc-toggle').addEventListener('click', () => gameRef.toggleMachinePower(m.id));
+        card.querySelector('.mc-speed').addEventListener('input', (e) => gameRef.setMachineSpeed(m.id, e.target.value));
+        this.machineControlsEl.appendChild(card);
+      });
+    },
+
+    updateMachineControls(machines) {
+      if (!this.machineControlsEl) return;
+      machines.forEach((m) => {
+        const btn = this.machineControlsEl.querySelector(`[data-mid="${m.id}"]`);
+        const sv = this.machineControlsEl.querySelector(`[data-sv="${m.id}"]`);
+        const ev = this.machineControlsEl.querySelector(`[data-ev="${m.id}"]`);
+        if (btn) {
+          btn.textContent = m.powered ? (m.status === 'OVERHEAT' ? 'HOT' : 'ON') : 'OFF';
+          btn.classList.toggle('off', !m.powered || m.status === 'OVERHEAT');
+        }
+        if (sv) sv.textContent = `${m.speedMult.toFixed(1)}x`;
+        if (ev) ev.textContent = `${m.efficiency}%`;
+      });
+    },
 
     updateHUD(data) {
       this.hudLevel.textContent = data.level;
