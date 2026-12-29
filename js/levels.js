@@ -5,7 +5,7 @@ FactoryShift.Levels = [
   {
     id: 1,
     name: 'SHIFT 1: ASSEMBLY LINE',
-    subtitle: 'Sort Amber & Cyan crates into their matching shipping bays.',
+    subtitle: 'Step 1: Keep STAMP-01 & CNC-04 running (assign OP-1/OP-2) · Step 2: Deliver 8 Amber/Cyan crates to Bays A & B.',
     quota: 8,
     timeLimit: 95,
     spawnInterval: 3.8,
