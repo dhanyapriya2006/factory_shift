@@ -98,7 +98,7 @@ FactoryShift.Levels = [
   {
     id: 2,
     name: 'SHIFT 2: NIGHT OVERDRIVE',
-    subtitle: 'Three cargo types, steam vents, and a patrolling safety drone!',
+    subtitle: 'Dual Targets: Deliver 12 total crates across Bays A/B/C while keeping all 4 machines cool and dodging steam & drone!',
     quota: 12,
     timeLimit: 115,
     spawnInterval: 3.1,
@@ -209,6 +209,7 @@ FactoryShift.Levels = [
       { id: 'm-l2-press', type: 'press', label: 'PRESS-9', x: 210, y: 42, w: 92, h: 42, solid: true },
       { id: 'm-l2-gen', type: 'generator', label: 'CORE-X', x: 210, y: 492, w: 92, h: 42, solid: true },
       { id: 'm-l2-arm', type: 'cnc', label: 'ROBOT-2', x: 452, y: 42, w: 86, h: 46, solid: true },
+      { id: 'm-l2-laser', type: 'cnc', label: 'LASER-5', x: 660, y: 42, w: 86, h: 46, solid: true },
     ],
     workers: [
       { id: 'w-l2-1', name: 'TECH-1', vest: '#38bdf8', hat: '#f8fafc', path: [{ x: 376, y: 185 }, { x: 440, y: 185 }], speed: 50 },
