@@ -205,6 +205,11 @@ FactoryShift.Game = class Game {
   setState(newState) {
     this.gameState = newState;
     this.ui.showOverlay(newState);
+    if (newState === FactoryShift.Config.STATES.PLAYING) {
+      this.audio.startMusic();
+    } else {
+      this.audio.stopMusic();
+    }
   }
 
   spawnCrate(spawnerIdx = null) {
@@ -781,9 +786,16 @@ FactoryShift.Game = class Game {
 
   completeLevel() {
     const timeBonus = Math.round(this.timeLeft * 10);
-    this.score += timeBonus;
+    const machineAvg = this.machines.length > 0
+      ? this.machines.reduce((sum, m) => sum + (m.efficiency || 100), 0) / this.machines.length
+      : 100;
+    const effBonus = Math.round(machineAvg * 3);
+    const prodBonus = this.delivered * 25;
+    const totalBonus = timeBonus + effBonus + prodBonus;
+    this.score += totalBonus;
     this.saveHighScore();
     this.audio.playWin();
+    this.syncHUD();
 
     if (this.levelIndex === 0) {
       this.unlockLevel2();
@@ -793,7 +805,7 @@ FactoryShift.Game = class Game {
       this.ui.showVictory(this.score, this.highScore);
       this.setState(FactoryShift.Config.STATES.VICTORY);
     } else {
-      this.ui.showLevelComplete(this.level.name, this.delivered, timeBonus, this.score);
+      this.ui.showLevelComplete(this.level.name, this.delivered, totalBonus, this.score);
       this.setState(FactoryShift.Config.STATES.LEVEL_COMPLETE);
     }
   }

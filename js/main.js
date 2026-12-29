@@ -225,5 +225,12 @@
     btnRestock.addEventListener('click', () => game.restockRaw(10));
   }
 
+  // Subtle click SFX for all UI buttons
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest('button')) {
+      game.audio.playClick();
+    }
+  });
+
   game.start();
 })();

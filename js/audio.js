@@ -4,6 +4,8 @@ FactoryShift.Audio = class AudioManager {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.musicTimer = null;
+    this.musicStep = 0;
   }
 
   unlock() {
@@ -20,7 +22,43 @@ FactoryShift.Audio = class AudioManager {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.muted) {
+      this.stopMusic();
+    } else if (this._musicWanted) {
+      this.startMusic();
+    }
     return this.muted;
+  }
+
+  startMusic() {
+    this._musicWanted = true;
+    if (this.muted || !this.ctx || this.musicTimer) return;
+    const bassPattern = [110, 110, 130.81, 110, 98, 98, 123.47, 98];
+    this.musicTimer = setInterval(() => {
+      if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const freq = bassPattern[this.musicStep % bassPattern.length];
+      this.playTone(freq, 0.22, 'triangle', 0.028);
+      if (this.musicStep % 2 === 0) {
+        this.playTone(55, 0.09, 'square', 0.015, 42);
+      }
+      this.musicStep += 1;
+    }, 340);
+  }
+
+  stopMusic() {
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+  }
+
+  playClick() {
+    this.unlock();
+    this.playTone(620, 0.045, 'sine', 0.05, 440);
+  }
+
+  playMachineCycle() {
+    this.playTone(150, 0.12, 'sawtooth', 0.04, 210);
   }
 
   playTone(freq, duration, type = 'square', volume = 0.08, endFreq = null) {
