@@ -309,6 +309,9 @@ FactoryShift.Game = class Game {
         solids.push({ x: s.rackX, y: s.rackY, w: s.rackW, h: s.rackH });
       }
     }
+    for (const b of this.level.barriers || []) {
+      if (b.solid) solids.push(b);
+    }
     return solids;
   }
 

@@ -41,6 +41,9 @@ FactoryShift.Renderer = class Renderer {
     // 7. Walls & pillars
     level.walls.forEach((w) => this.drawWall(ctx, w));
 
+    // 7a. Factory barriers & static storage boxes
+    (level.barriers || []).forEach((b) => this.drawBarrier(ctx, b));
+
     // 7b. Industrial machines
     (state.machines || []).forEach((m) => this.drawMachine(ctx, m, time, state.player));
 
@@ -299,6 +302,48 @@ FactoryShift.Renderer = class Renderer {
     }
 
     ctx.restore();
+  }
+
+  drawBarrier(ctx, b) {
+    // Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(b.x + 2, b.y + 4, b.w, b.h);
+
+    if (b.kind === 'box') {
+      // Wooden static storage box
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeStyle = '#451a03';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      ctx.beginPath();
+      ctx.moveTo(b.x + 3, b.y + 3);
+      ctx.lineTo(b.x + b.w - 3, b.y + b.h - 3);
+      ctx.stroke();
+    } else {
+      // Yellow/black industrial safety barrier
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(b.x, b.y, b.w, b.h);
+      ctx.clip();
+      ctx.fillStyle = '#111827';
+      const step = 14;
+      for (let i = -b.h; i < b.w + b.h; i += step) {
+        ctx.beginPath();
+        ctx.moveTo(b.x + i, b.y);
+        ctx.lineTo(b.x + i + 6, b.y);
+        ctx.lineTo(b.x + i - 2, b.y + b.h);
+        ctx.lineTo(b.x + i - 8, b.y + b.h);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+    }
   }
 
   drawWall(ctx, w) {

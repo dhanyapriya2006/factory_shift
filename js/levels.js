@@ -86,6 +86,12 @@ FactoryShift.Levels = [
       { id: 'w-l1-1', name: 'OP-1', vest: '#f59e0b', hat: '#f8fafc', path: [{ x: 224, y: 220 }, { x: 224, y: 356 }], speed: 46 },
       { id: 'w-l1-2', name: 'OP-2', vest: '#22c55e', hat: '#fbbf24', path: [{ x: 650, y: 185 }, { x: 760, y: 185 }], speed: 42 },
     ],
+    barriers: [
+      { id: 'bar-l1-1', kind: 'barrier', x: 318, y: 256, w: 68, h: 16, solid: true },
+      { id: 'bar-l1-2', kind: 'barrier', x: 660, y: 352, w: 72, h: 16, solid: true },
+      { id: 'box-l1-1', kind: 'box', x: 168, y: 244, w: 28, h: 28, solid: true },
+      { id: 'box-l1-2', kind: 'box', x: 168, y: 278, w: 28, h: 28, solid: true },
+    ],
   },
 
   // SHIFT 2: NIGHT OVERDRIVE
@@ -207,6 +213,12 @@ FactoryShift.Levels = [
     workers: [
       { id: 'w-l2-1', name: 'TECH-1', vest: '#38bdf8', hat: '#f8fafc', path: [{ x: 376, y: 185 }, { x: 440, y: 185 }], speed: 50 },
       { id: 'w-l2-2', name: 'TECH-2', vest: '#f59e0b', hat: '#fbbf24', path: [{ x: 456, y: 410 }, { x: 456, y: 496 }], speed: 44 },
+    ],
+    barriers: [
+      { id: 'bar-l2-1', kind: 'barrier', x: 392, y: 170, w: 16, h: 52, solid: true },
+      { id: 'bar-l2-2', kind: 'barrier', x: 522, y: 472, w: 58, h: 16, solid: true },
+      { id: 'box-l2-1', kind: 'box', x: 188, y: 188, w: 28, h: 28, solid: true },
+      { id: 'box-l2-2', kind: 'box', x: 188, y: 352, w: 28, h: 28, solid: true },
     ],
   },
 ];
