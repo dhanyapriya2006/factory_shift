@@ -3,6 +3,8 @@
 
   const overlays = {
     MENU: document.getElementById('overlay-menu'),
+    LEVELS: document.getElementById('overlay-levels'),
+    INSTRUCTIONS: document.getElementById('overlay-instructions'),
     PAUSED: document.getElementById('overlay-pause'),
     LEVEL_COMPLETE: document.getElementById('overlay-level-complete'),
     GAME_OVER: document.getElementById('overlay-gameover'),
@@ -12,18 +14,39 @@
   const ui = {
     hudLevel: document.getElementById('hud-level'),
     hudQuota: document.getElementById('hud-quota'),
+    barQuota: document.getElementById('bar-quota'),
     hudScore: document.getElementById('hud-score'),
     hudTime: document.getElementById('hud-time'),
+    barTime: document.getElementById('bar-time'),
+    hudWorkers: document.getElementById('hud-workers'),
+    hudEfficiency: document.getElementById('hud-efficiency'),
+    barEfficiency: document.getElementById('bar-efficiency'),
     hudLives: document.getElementById('hud-lives'),
     statusMsg: document.getElementById('status-message'),
     menuHighScore: document.getElementById('menu-highscore'),
     btnMute: document.getElementById('btn-mute'),
+    btnMenuSound: document.getElementById('btn-menu-sound'),
+    menuSoundLabel: document.getElementById('menu-sound-label'),
 
     updateHUD(data) {
       this.hudLevel.textContent = data.level;
       this.hudQuota.textContent = data.quota;
+      if (this.barQuota) this.barQuota.style.width = `${data.quotaPct}%`;
       this.hudScore.textContent = data.score;
       this.hudTime.textContent = data.time;
+      if (this.barTime) {
+        this.barTime.style.width = `${data.timePct}%`;
+        this.barTime.classList.toggle('fill-danger', data.timePct < 25);
+        this.barTime.classList.toggle('fill-cyan', data.timePct >= 25);
+      }
+      if (this.hudWorkers) this.hudWorkers.textContent = data.workers;
+      if (this.hudEfficiency) this.hudEfficiency.textContent = data.efficiency;
+      if (this.barEfficiency) {
+        this.barEfficiency.style.width = `${data.efficiencyPct}%`;
+        this.barEfficiency.classList.toggle('fill-danger', data.efficiencyPct < 45);
+        this.barEfficiency.classList.toggle('fill-amber', data.efficiencyPct >= 45 && data.efficiencyPct < 75);
+        this.barEfficiency.classList.toggle('fill-green', data.efficiencyPct >= 75);
+      }
       this.hudLives.textContent = data.lives;
     },
 
@@ -37,6 +60,12 @@
 
     setMuteIcon(muted) {
       this.btnMute.textContent = muted ? '🔇' : '🔊';
+      if (this.menuSoundLabel) {
+        this.menuSoundLabel.textContent = muted ? '🔇 SOUND: OFF' : '🔊 SOUND: ON';
+      }
+      if (this.btnMenuSound) {
+        this.btnMenuSound.classList.toggle('muted', muted);
+      }
     },
 
     showOverlay(state) {
@@ -68,6 +97,22 @@
   const game = new FactoryShift.Game(canvas, ui);
 
   // Menu buttons
+  document.getElementById('btn-play').addEventListener('click', () => game.startLevel(0));
+  document.getElementById('btn-open-levels').addEventListener('click', () =>
+    ui.showOverlay('LEVELS')
+  );
+  document.getElementById('btn-open-instructions').addEventListener('click', () =>
+    ui.showOverlay('INSTRUCTIONS')
+  );
+  document.getElementById('btn-levels-back').addEventListener('click', () =>
+    ui.showOverlay('MENU')
+  );
+  document.getElementById('btn-instructions-back').addEventListener('click', () =>
+    ui.showOverlay('MENU')
+  );
+  document.getElementById('btn-menu-sound').addEventListener('click', () => game.toggleMute());
+
+  // Level selection buttons
   document.getElementById('btn-start-l1').addEventListener('click', () => game.startLevel(0));
   document.getElementById('btn-start-l2').addEventListener('click', () => game.startLevel(1));
 

@@ -503,11 +503,25 @@ FactoryShift.Game = class Game {
   }
 
   syncHUD() {
+    const quotaPct = this.level.quota > 0 ? Math.min(100, (this.delivered / this.level.quota) * 100) : 0;
+    const timePct = this.level.timeLimit > 0 ? Math.max(0, Math.min(100, (this.timeLeft / this.level.timeLimit) * 100)) : 0;
+    const workerCount = this.workers.length + 1; // Ambient operators + player forklift
+    const integrityFactor = (this.lives / FactoryShift.Config.MAX_LIVES) * 70;
+    const loadFactor = this.level.maxCrates > 0
+      ? Math.max(0, 1 - this.crates.length / (this.level.maxCrates + 2)) * 30
+      : 30;
+    const efficiencyPct = Math.round(Math.max(0, Math.min(100, integrityFactor + loadFactor)));
+
     this.ui.updateHUD({
       level: `${this.levelIndex + 1} / ${FactoryShift.Levels.length}`,
       quota: `${this.delivered} / ${this.level.quota}`,
+      quotaPct,
       score: String(this.score).padStart(4, '0'),
       time: this.formatTime(this.timeLeft),
+      timePct,
+      workers: String(workerCount),
+      efficiency: `${efficiencyPct}%`,
+      efficiencyPct,
       lives: '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(Math.max(0, 3 - this.lives)),
     });
   }

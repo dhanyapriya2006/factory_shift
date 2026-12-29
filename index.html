@@ -21,16 +21,33 @@
           <span id="hud-level" class="stat-value">1 / 2</span>
         </div>
         <div class="stat-box">
-          <span class="stat-label">QUOTA</span>
-          <span id="hud-quota" class="stat-value">0 / 8</span>
-        </div>
-        <div class="stat-box">
           <span class="stat-label">SCORE</span>
           <span id="hud-score" class="stat-value">0000</span>
         </div>
+        <div class="stat-box stat-box-bar">
+          <div class="stat-top">
+            <span class="stat-label">TARGET</span>
+            <span id="hud-quota" class="stat-value">0 / 8</span>
+          </div>
+          <div class="progress-track"><div id="bar-quota" class="progress-fill fill-amber"></div></div>
+        </div>
+        <div class="stat-box stat-box-bar">
+          <div class="stat-top">
+            <span class="stat-label">TIMER</span>
+            <span id="hud-time" class="stat-value">01:30</span>
+          </div>
+          <div class="progress-track"><div id="bar-time" class="progress-fill fill-cyan"></div></div>
+        </div>
         <div class="stat-box">
-          <span class="stat-label">TIME</span>
-          <span id="hud-time" class="stat-value">01:30</span>
+          <span class="stat-label">WORKERS</span>
+          <span id="hud-workers" class="stat-value">3</span>
+        </div>
+        <div class="stat-box stat-box-bar">
+          <div class="stat-top">
+            <span class="stat-label">EFFICIENCY</span>
+            <span id="hud-efficiency" class="stat-value">100%</span>
+          </div>
+          <div class="progress-track"><div id="bar-efficiency" class="progress-fill fill-green"></div></div>
         </div>
         <div class="stat-box">
           <span class="stat-label">INTEGRITY</span>
@@ -51,33 +68,85 @@
 
       <!-- Main Menu Overlay -->
       <section id="overlay-menu" class="overlay active" aria-live="polite">
-        <div class="panel">
+        <div class="panel panel-menu">
+          <div class="hazard-bar" aria-hidden="true"></div>
           <div class="panel-tag">INDUSTRIAL LOGISTICS SIMULATION</div>
-          <h2>G0298: FACTORY SHIFT</h2>
+          <h2 class="menu-title">G0298: <span>FACTORY SHIFT</span></h2>
           <p class="subtitle">
-            Keep the floor moving. Grab crates from the conveyors, flip diverter switches,
-            dodge steam vents &amp; patrol drones, and deliver cargo to the matching shipping bays.
+            Keep the floor moving. Sort crates across conveyors, flip diverter switches,
+            dodge steam vents &amp; patrol drones, and hit your shipping quota.
           </p>
 
-          <div class="level-select">
-            <button id="btn-start-l1" class="btn btn-primary">
-              <span>▶ SHIFT 1: ASSEMBLY LINE</span>
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn-primary btn-play">
+              <span>▶ PLAY SHIFT</span>
             </button>
-            <button id="btn-start-l2" class="btn btn-secondary">
-              <span>▶ SHIFT 2: NIGHT OVERDRIVE</span>
+            <div class="menu-row">
+              <button id="btn-open-levels" class="btn btn-secondary">
+                <span>🗂 LEVEL SELECT</span>
+              </button>
+              <button id="btn-open-instructions" class="btn btn-secondary">
+                <span>📖 INSTRUCTIONS</span>
+              </button>
+            </div>
+            <button id="btn-menu-sound" class="btn btn-ghost btn-sound">
+              <span id="menu-sound-label">🔊 SOUND: ON</span>
             </button>
-          </div>
-
-          <div class="controls-grid">
-            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
-            <div><kbd>Space</kbd> / <kbd>E</kbd> Grab / Drop / Switch</div>
-            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause</div>
-            <div><kbd>R</kbd> Restart Shift</div>
           </div>
 
           <div class="highscore-row">
             BEST SCORE: <span id="menu-highscore">0000</span>
           </div>
+        </div>
+      </section>
+
+      <!-- Level Selection Overlay -->
+      <section id="overlay-levels" class="overlay" aria-live="polite">
+        <div class="panel panel-levels">
+          <div class="hazard-bar" aria-hidden="true"></div>
+          <div class="panel-tag">SELECT ASSIGNMENT</div>
+          <h2>LEVEL SELECTION</h2>
+          <div class="level-cards">
+            <button id="btn-start-l1" class="level-card">
+              <div class="level-card-top">
+                <span class="level-badge">SHIFT 1</span>
+                <span class="level-diff diff-easy">STANDARD</span>
+              </div>
+              <strong>ASSEMBLY LINE</strong>
+              <span class="level-meta">Quota: 8 · Time: 01:35 · 2 Crate Types</span>
+            </button>
+            <button id="btn-start-l2" class="level-card">
+              <div class="level-card-top">
+                <span class="level-badge">SHIFT 2</span>
+                <span class="level-diff diff-hard">HAZARDOUS</span>
+              </div>
+              <strong>NIGHT OVERDRIVE</strong>
+              <span class="level-meta">Quota: 12 · Time: 01:55 · Steam &amp; Drone</span>
+            </button>
+          </div>
+          <button id="btn-levels-back" class="btn btn-ghost">← BACK TO MENU</button>
+        </div>
+      </section>
+
+      <!-- Instructions Overlay -->
+      <section id="overlay-instructions" class="overlay" aria-live="polite">
+        <div class="panel panel-instructions">
+          <div class="hazard-bar" aria-hidden="true"></div>
+          <div class="panel-tag">OPERATOR HANDBOOK</div>
+          <h2>INSTRUCTIONS</h2>
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move Forklift</div>
+            <div><kbd>Space</kbd> / <kbd>E</kbd> Grab / Drop / Switch</div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause Shift</div>
+            <div><kbd>R</kbd> Restart Shift</div>
+          </div>
+          <ul class="instructions-list">
+            <li>Match each crate (<strong>A</strong> Amber, <strong>B</strong> Cyan, <strong>C</strong> Crimson) to its matching shipping bay.</li>
+            <li>Wrong bay deliveries or expired crates reduce shift integrity (♥).</li>
+            <li>Flip diverter switches (<strong>SW</strong>) to reverse mid-floor conveyor belts.</li>
+            <li>Avoid active steam vents and patrolling red-beacon drones on Shift 2.</li>
+          </ul>
+          <button id="btn-instructions-back" class="btn btn-ghost">← BACK TO MENU</button>
         </div>
       </section>
 
