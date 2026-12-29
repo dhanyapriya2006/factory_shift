@@ -74,8 +74,25 @@
 
     updateHUD(data) {
       this.hudLevel.textContent = data.level;
+      const lblA = document.getElementById('hud-target-a-label');
+      if (lblA && data.targetALabel) lblA.textContent = data.targetALabel;
       this.hudQuota.textContent = data.quota;
       if (this.barQuota) this.barQuota.style.width = `${data.quotaPct}%`;
+
+      const boxB = document.getElementById('target-b-box');
+      if (boxB) {
+        if (data.targetB) {
+          boxB.style.display = '';
+          const lblB = document.getElementById('hud-target-b-label');
+          const valB = document.getElementById('hud-quota-b');
+          const barB = document.getElementById('bar-quota-b');
+          if (lblB) lblB.textContent = data.targetB.label;
+          if (valB) valB.textContent = data.targetB.text;
+          if (barB) barB.style.width = `${data.targetB.pct}%`;
+        } else {
+          boxB.style.display = 'none';
+        }
+      }
       this.hudScore.textContent = data.score;
       this.hudTime.textContent = data.time;
       if (this.barTime) {

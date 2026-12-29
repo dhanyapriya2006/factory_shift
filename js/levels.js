@@ -98,8 +98,12 @@ FactoryShift.Levels = [
   {
     id: 2,
     name: 'SHIFT 2: NIGHT OVERDRIVE',
-    subtitle: 'Dual Targets: Deliver 12 total crates across Bays A/B/C while keeping all 4 machines cool and dodging steam & drone!',
+    subtitle: 'Dual Targets: Deliver 6 Amber (Bay A) AND 6 Cyan (Bay B) crates! Both must be completed to win.',
     quota: 12,
+    targets: [
+      { type: 'AMBER', label: 'TARGET A', quota: 6 },
+      { type: 'CYAN', label: 'TARGET B', quota: 6 },
+    ],
     timeLimit: 115,
     spawnInterval: 3.1,
     maxCrates: 7,

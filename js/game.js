@@ -38,6 +38,7 @@ FactoryShift.Game = class Game {
     this.highScore = this.loadHighScore();
     this.level2Unlocked = this.loadLevel2Unlock();
     this.delivered = 0;
+    this.targetProgress = {};
     this.lives = FactoryShift.Config.MAX_LIVES;
     this.timeLeft = 0;
     this.spawnTimer = 0;
@@ -185,6 +186,7 @@ FactoryShift.Game = class Game {
     this.particles.clear();
 
     this.delivered = 0;
+    this.targetProgress = {};
     this.lives = FactoryShift.Config.MAX_LIVES;
     this.timeLeft = this.level.timeLimit;
     this.spawnTimer = 1.2;
@@ -602,6 +604,7 @@ FactoryShift.Game = class Game {
     if (crate.type === bay.type) {
       const info = FactoryShift.Config.CRATE_TYPES[crate.type];
       this.delivered += 1;
+      this.targetProgress[crate.type] = (this.targetProgress[crate.type] || 0) + 1;
       if (this.inventory) {
         if (this.inventory.storage > 0) this.inventory.storage -= 1;
         this.inventory.finished += 1;
@@ -615,7 +618,11 @@ FactoryShift.Game = class Game {
       this.particles.floatingText(crate.x, crate.y - 12, `+${pts}`, '#10b981');
       this.ui.setStatus(`Delivered Crate ${info.label}! (${this.delivered}/${this.level.quota})`);
 
-      if (this.delivered >= this.level.quota) {
+      const allTargetsMet = this.level.targets
+        ? this.level.targets.every((t) => (this.targetProgress[t.type] || 0) >= t.quota)
+        : this.delivered >= this.level.quota;
+
+      if (allTargetsMet) {
         this.completeLevel();
       }
     } else {
@@ -787,9 +794,28 @@ FactoryShift.Game = class Game {
   }
 
   syncHUD() {
-    const quotaPct = this.level.quota > 0 ? Math.min(100, (this.delivered / this.level.quota) * 100) : 0;
+    let quotaText = `${this.delivered} / ${this.level.quota}`;
+    let quotaPct = this.level.quota > 0 ? Math.min(100, (this.delivered / this.level.quota) * 100) : 0;
+    let targetALabel = 'TARGET';
+    let targetB = null;
+
+    if (this.level.targets && this.level.targets.length >= 2) {
+      const tA = this.level.targets[0];
+      const tB = this.level.targets[1];
+      const doneA = Math.min(tA.quota, this.targetProgress[tA.type] || 0);
+      const doneB = Math.min(tB.quota, this.targetProgress[tB.type] || 0);
+      targetALabel = tA.label;
+      quotaText = `${doneA} / ${tA.quota}`;
+      quotaPct = (doneA / tA.quota) * 100;
+      targetB = {
+        label: tB.label,
+        text: `${doneB} / ${tB.quota}`,
+        pct: (doneB / tB.quota) * 100,
+      };
+    }
+
     const timePct = this.level.timeLimit > 0 ? Math.max(0, Math.min(100, (this.timeLeft / this.level.timeLimit) * 100)) : 0;
-    const workerCount = this.workers.length + 1; // Ambient operators + player forklift
+    const workerCount = this.workers.length + 1;
     const machineAvg = this.machines.length > 0
       ? this.machines.reduce((sum, m) => sum + (m.efficiency || 100), 0) / this.machines.length
       : 100;
@@ -798,8 +824,10 @@ FactoryShift.Game = class Game {
 
     this.ui.updateHUD({
       level: `${this.levelIndex + 1} / ${FactoryShift.Levels.length}`,
-      quota: `${this.delivered} / ${this.level.quota}`,
+      targetALabel,
+      quota: quotaText,
       quotaPct,
+      targetB,
       score: String(this.score).padStart(4, '0'),
       time: this.formatTime(this.timeLeft),
       timePct,
