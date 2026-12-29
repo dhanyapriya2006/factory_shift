@@ -1,0 +1,212 @@
+window.FactoryShift = window.FactoryShift || {};
+
+FactoryShift.Levels = [
+  // SHIFT 1: ASSEMBLY LINE
+  {
+    id: 1,
+    name: 'SHIFT 1: ASSEMBLY LINE',
+    subtitle: 'Sort Amber & Cyan crates into their matching shipping bays.',
+    quota: 8,
+    timeLimit: 95,
+    spawnInterval: 3.8,
+    maxCrates: 6,
+    crateLife: 28,
+    crateTypes: ['AMBER', 'CYAN'],
+    playerStart: { x: 480, y: 312 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 36 },
+      { x: 0, y: 540, w: 960, h: 36 },
+      { x: 0, y: 0, w: 36, h: 576 },
+      { x: 924, y: 0, w: 36, h: 576 },
+      // Central divider pillar
+      { x: 444, y: 216, w: 72, h: 48 },
+    ],
+    conveyors: [
+      {
+        id: 'belt-top',
+        x: 64,
+        y: 120,
+        w: 360,
+        h: 58,
+        dirX: 1,
+        dirY: 0,
+        speed: 48,
+      },
+      {
+        id: 'belt-bottom',
+        x: 64,
+        y: 396,
+        w: 360,
+        h: 58,
+        dirX: 1,
+        dirY: 0,
+        speed: 48,
+      },
+      {
+        id: 'belt-mid',
+        x: 520,
+        y: 260,
+        w: 220,
+        h: 56,
+        dirX: 1,
+        dirY: 0,
+        speed: 52,
+      },
+    ],
+    switches: [
+      {
+        id: 'sw-mid',
+        x: 556,
+        y: 356,
+        beltId: 'belt-mid',
+        dirA: { x: 1, y: 0 },
+        dirB: { x: -1, y: 0 },
+      },
+    ],
+    spawners: [
+      { x: 88, y: 149 },
+      { x: 88, y: 425 },
+    ],
+    bays: [
+      { id: 'bay-amber', type: 'AMBER', x: 822, y: 92, w: 86, h: 124 },
+      { id: 'bay-cyan', type: 'CYAN', x: 822, y: 360, w: 86, h: 124 },
+    ],
+    steamVents: [],
+    drones: [],
+    storageAreas: [
+      { id: 'stor-l1-a', label: 'STORAGE A', x: 64, y: 210, w: 120, h: 150, rackX: 64, rackY: 216, rackW: 48, rackH: 138, solid: true },
+      { id: 'stor-l1-b', label: 'STAGING', x: 640, y: 58, w: 130, h: 90, rackX: 648, rackY: 58, rackW: 114, rackH: 36, solid: true },
+    ],
+    machines: [
+      { id: 'm-l1-press', type: 'press', label: 'STAMP-01', x: 256, y: 48, w: 96, h: 52, solid: true },
+      { id: 'm-l1-gen', type: 'generator', label: 'GEN-A2', x: 256, y: 476, w: 96, h: 52, solid: true },
+      { id: 'm-l1-cnc', type: 'cnc', label: 'CNC-04', x: 520, y: 444, w: 96, h: 68, solid: true },
+    ],
+    workers: [
+      { id: 'w-l1-1', name: 'OP-1', vest: '#f59e0b', hat: '#f8fafc', path: [{ x: 224, y: 220 }, { x: 224, y: 356 }], speed: 46 },
+      { id: 'w-l1-2', name: 'OP-2', vest: '#22c55e', hat: '#fbbf24', path: [{ x: 650, y: 185 }, { x: 760, y: 185 }], speed: 42 },
+    ],
+  },
+
+  // SHIFT 2: NIGHT OVERDRIVE
+  {
+    id: 2,
+    name: 'SHIFT 2: NIGHT OVERDRIVE',
+    subtitle: 'Three cargo types, steam vents, and a patrolling safety drone!',
+    quota: 12,
+    timeLimit: 115,
+    spawnInterval: 3.1,
+    maxCrates: 7,
+    crateLife: 24,
+    crateTypes: ['AMBER', 'CYAN', 'CRIMSON'],
+    playerStart: { x: 480, y: 288 },
+    walls: [
+      { x: 0, y: 0, w: 960, h: 36 },
+      { x: 0, y: 540, w: 960, h: 36 },
+      { x: 0, y: 0, w: 36, h: 576 },
+      { x: 924, y: 0, w: 36, h: 576 },
+      // Industrial pillars
+      { x: 396, y: 246, w: 48, h: 84 },
+      { x: 636, y: 156, w: 48, h: 54 },
+      { x: 636, y: 366, w: 48, h: 54 },
+    ],
+    conveyors: [
+      {
+        id: 'belt-l2-top',
+        x: 64,
+        y: 96,
+        w: 320,
+        h: 56,
+        dirX: 1,
+        dirY: 0,
+        speed: 62,
+      },
+      {
+        id: 'belt-l2-mid',
+        x: 64,
+        y: 260,
+        w: 280,
+        h: 56,
+        dirX: 1,
+        dirY: 0,
+        speed: 64,
+      },
+      {
+        id: 'belt-l2-bot',
+        x: 64,
+        y: 424,
+        w: 320,
+        h: 56,
+        dirX: 1,
+        dirY: 0,
+        speed: 62,
+      },
+      {
+        id: 'belt-l2-cross',
+        x: 492,
+        y: 260,
+        w: 240,
+        h: 56,
+        dirX: 1,
+        dirY: 0,
+        speed: 68,
+      },
+    ],
+    switches: [
+      {
+        id: 'sw-l2-cross',
+        x: 528,
+        y: 356,
+        beltId: 'belt-l2-cross',
+        dirA: { x: 1, y: 0 },
+        dirB: { x: -1, y: 0 },
+      },
+      {
+        id: 'sw-l2-mid',
+        x: 344,
+        y: 196,
+        beltId: 'belt-l2-mid',
+        dirA: { x: 1, y: 0 },
+        dirB: { x: -1, y: 0 },
+      },
+    ],
+    spawners: [
+      { x: 88, y: 124 },
+      { x: 88, y: 288 },
+      { x: 88, y: 452 },
+    ],
+    bays: [
+      { id: 'bay-amber-2', type: 'AMBER', x: 822, y: 58, w: 86, h: 120 },
+      { id: 'bay-cyan-2', type: 'CYAN', x: 822, y: 228, w: 86, h: 120 },
+      { id: 'bay-crimson-2', type: 'CRIMSON', x: 822, y: 398, w: 86, h: 120 },
+    ],
+    steamVents: [
+      { x: 468, y: 152, radius: 28, interval: 3.8, activeDuration: 1.3, offset: 0.4 },
+      { x: 564, y: 428, radius: 28, interval: 4.2, activeDuration: 1.35, offset: 2.0 },
+    ],
+    drones: [
+      {
+        speed: 112,
+        path: [
+          { x: 752, y: 96 },
+          { x: 752, y: 480 },
+          { x: 576, y: 480 },
+          { x: 576, y: 96 },
+        ],
+      },
+    ],
+    storageAreas: [
+      { id: 'stor-l2-a', label: 'RAW MAT', x: 64, y: 170, w: 108, h: 72, rackX: 64, rackY: 174, rackW: 44, rackH: 64, solid: true },
+      { id: 'stor-l2-b', label: 'BUFFER', x: 64, y: 334, w: 108, h: 72, rackX: 64, rackY: 338, rackW: 44, rackH: 64, solid: true },
+    ],
+    machines: [
+      { id: 'm-l2-press', type: 'press', label: 'PRESS-9', x: 210, y: 42, w: 92, h: 42, solid: true },
+      { id: 'm-l2-gen', type: 'generator', label: 'CORE-X', x: 210, y: 492, w: 92, h: 42, solid: true },
+      { id: 'm-l2-arm', type: 'cnc', label: 'ROBOT-2', x: 452, y: 42, w: 86, h: 46, solid: true },
+    ],
+    workers: [
+      { id: 'w-l2-1', name: 'TECH-1', vest: '#38bdf8', hat: '#f8fafc', path: [{ x: 376, y: 185 }, { x: 440, y: 185 }], speed: 50 },
+      { id: 'w-l2-2', name: 'TECH-2', vest: '#f59e0b', hat: '#fbbf24', path: [{ x: 456, y: 410 }, { x: 456, y: 496 }], speed: 44 },
+    ],
+  },
+];

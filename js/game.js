@@ -1,0 +1,540 @@
+window.FactoryShift = window.FactoryShift || {};
+
+FactoryShift.Game = class Game {
+  constructor(canvas, ui) {
+    this.canvas = canvas;
+    this.ui = ui;
+    this.renderer = new FactoryShift.Renderer(canvas);
+    this.audio = new FactoryShift.Audio();
+    this.input = new FactoryShift.Input();
+    this.particles = new FactoryShift.Particles();
+
+    this.gameState = FactoryShift.Config.STATES.MENU;
+    this.levelIndex = 0;
+    this.level = null;
+    this.player = null;
+    this.conveyors = [];
+    this.switches = [];
+    this.crates = [];
+    this.steamVents = [];
+    this.drones = [];
+    this.storageAreas = [];
+    this.machines = [];
+    this.workers = [];
+
+    this.score = 0;
+    this.highScore = this.loadHighScore();
+    this.delivered = 0;
+    this.lives = FactoryShift.Config.MAX_LIVES;
+    this.timeLeft = 0;
+    this.spawnTimer = 0;
+    this.nextCrateId = 1;
+    this.elapsedTime = 0;
+
+    this._lastTs = 0;
+    this._rafId = null;
+
+    this.ui.updateHighScore(this.highScore);
+    this.loadLevel(0, false);
+    this.setState(FactoryShift.Config.STATES.MENU);
+  }
+
+  loadHighScore() {
+    try {
+      return parseInt(localStorage.getItem(FactoryShift.Config.HIGH_SCORE_KEY) || '0', 10) || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  saveHighScore() {
+    if (this.score > this.highScore) {
+      this.highScore = this.score;
+      try {
+        localStorage.setItem(FactoryShift.Config.HIGH_SCORE_KEY, String(this.highScore));
+      } catch {
+        // ignore storage errors
+      }
+      this.ui.updateHighScore(this.highScore);
+    }
+  }
+
+  start() {
+    this._lastTs = performance.now();
+    const tick = (ts) => {
+      const dt = Math.min(0.05, Math.max(0, (ts - this._lastTs) / 1000));
+      this._lastTs = ts;
+      this.update(dt);
+      this.render();
+      this._rafId = requestAnimationFrame(tick);
+    };
+    this._rafId = requestAnimationFrame(tick);
+  }
+
+  startLevel(index) {
+    this.audio.unlock();
+    if (index === 0) {
+      this.score = 0;
+    }
+    this.loadLevel(index, true);
+    this.setState(FactoryShift.Config.STATES.PLAYING);
+    this.ui.setStatus(`Running ${this.level.name} — ${this.level.subtitle}`);
+  }
+
+  restartLevel() {
+    this.audio.unlock();
+    this.loadLevel(this.levelIndex, true);
+    this.setState(FactoryShift.Config.STATES.PLAYING);
+    this.ui.setStatus(`Restarted ${this.level.name}.`);
+  }
+
+  nextLevel() {
+    if (this.levelIndex + 1 < FactoryShift.Levels.length) {
+      this.startLevel(this.levelIndex + 1);
+    } else {
+      this.setState(FactoryShift.Config.STATES.VICTORY);
+    }
+  }
+
+  togglePause() {
+    if (this.gameState === FactoryShift.Config.STATES.PLAYING) {
+      this.setState(FactoryShift.Config.STATES.PAUSED);
+    } else if (this.gameState === FactoryShift.Config.STATES.PAUSED) {
+      this.setState(FactoryShift.Config.STATES.PLAYING);
+    }
+  }
+
+  toggleMute() {
+    this.audio.unlock();
+    const muted = this.audio.toggleMute();
+    this.ui.setMuteIcon(muted);
+  }
+
+  loadLevel(index, spawnInitial = true) {
+    this.levelIndex = Math.max(0, Math.min(FactoryShift.Levels.length - 1, index));
+    this.level = FactoryShift.Levels[this.levelIndex];
+    this.player = FactoryShift.Entities.createPlayer(
+      this.level.playerStart.x,
+      this.level.playerStart.y
+    );
+    this.conveyors = this.level.conveyors.map((c) => ({ ...c }));
+    this.switches = this.level.switches.map((s) => FactoryShift.Entities.createSwitch(s));
+    this.steamVents = this.level.steamVents.map((v) => FactoryShift.Entities.createSteamVent(v));
+    this.drones = this.level.drones.map((d) => FactoryShift.Entities.createDrone(d));
+    this.storageAreas = (this.level.storageAreas || []).map((s) => ({ ...s }));
+    this.machines = (this.level.machines || []).map((m) => ({ ...m }));
+    this.workers = (this.level.workers || []).map((wk) => ({
+      ...wk,
+      x: wk.path[0].x,
+      y: wk.path[0].y,
+      targetIndex: 1,
+    }));
+    this.crates = [];
+    this.particles.clear();
+
+    this.delivered = 0;
+    this.lives = FactoryShift.Config.MAX_LIVES;
+    this.timeLeft = this.level.timeLimit;
+    this.spawnTimer = 1.2;
+
+    if (spawnInitial) {
+      this.spawnCrate(0);
+      if (this.level.spawners.length > 1) {
+        this.spawnCrate(1);
+      }
+    }
+    this.syncHUD();
+  }
+
+  setState(newState) {
+    this.gameState = newState;
+    this.ui.showOverlay(newState);
+  }
+
+  spawnCrate(spawnerIdx = null) {
+    if (this.crates.length >= this.level.maxCrates) return;
+    const sp =
+      spawnerIdx !== null
+        ? this.level.spawners[spawnerIdx % this.level.spawners.length]
+        : this.level.spawners[Math.floor(Math.random() * this.level.spawners.length)];
+
+    // Avoid stacking right on top of spawner
+    const blocked = this.crates.some((c) => !c.carried && Math.hypot(c.x - sp.x, c.y - sp.y) < 38);
+    if (blocked) return;
+
+    const types = this.level.crateTypes;
+    const typeKey = types[Math.floor(Math.random() * types.length)];
+    const crate = FactoryShift.Entities.createCrate(
+      this.nextCrateId++,
+      typeKey,
+      sp.x,
+      sp.y,
+      this.level.crateLife
+    );
+    this.crates.push(crate);
+  }
+
+  update(dt) {
+    this.elapsedTime += dt;
+
+    if (this.input.consumeMute()) {
+      this.toggleMute();
+    }
+    if (this.input.consumePause()) {
+      this.togglePause();
+    }
+    if (this.input.consumeRestart()) {
+      if (
+        this.gameState === FactoryShift.Config.STATES.PLAYING ||
+        this.gameState === FactoryShift.Config.STATES.PAUSED ||
+        this.gameState === FactoryShift.Config.STATES.GAME_OVER
+      ) {
+        this.restartLevel();
+      }
+    }
+
+    if (this.gameState !== FactoryShift.Config.STATES.PLAYING) {
+      this.particles.update(dt);
+      return;
+    }
+
+    // Timer
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (this.timeLeft <= 0) {
+      this.triggerGameOver('Shift clock expired before quota was met.');
+      return;
+    }
+
+    // Spawner
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this.spawnCrate();
+      this.spawnTimer = this.level.spawnInterval;
+    }
+
+    this.updatePlayer(dt);
+    this.updateCrates(dt);
+    this.updateHazards(dt);
+    this.updateWorkers(dt);
+    this.particles.update(dt);
+
+    if (this.input.consumeAction()) {
+      this.handleAction();
+    }
+
+    this.syncHUD();
+  }
+
+  updatePlayer(dt) {
+    const p = this.player;
+    if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+
+    const move = this.input.getMoveVector();
+    const speed = p.carrying
+      ? FactoryShift.Config.PLAYER_CARRY_SPEED
+      : FactoryShift.Config.PLAYER_SPEED;
+
+    p.vx = move.x * speed;
+    p.vy = move.y * speed;
+
+    if (move.x !== 0 || move.y !== 0) {
+      p.dirX = move.x;
+      p.dirY = move.y;
+      p.bobPhase += dt * 14;
+    }
+
+    const obstacles = this.getSolidObstacles();
+
+    // Move & resolve solid obstacles X
+    p.x += p.vx * dt;
+    for (const w of obstacles) {
+      if (this.circleRectOverlap(p.x, p.y, p.radius, w)) {
+        const closestX = Math.max(w.x, Math.min(p.x, w.x + w.w));
+        p.x = closestX + (p.x >= closestX ? p.radius : -p.radius);
+      }
+    }
+
+    // Move & resolve solid obstacles Y
+    p.y += p.vy * dt;
+    for (const w of obstacles) {
+      if (this.circleRectOverlap(p.x, p.y, p.radius, w)) {
+        const closestY = Math.max(w.y, Math.min(p.y, w.y + w.h));
+        p.y = closestY + (p.y >= closestY ? p.radius : -p.radius);
+      }
+    }
+  }
+
+  getSolidObstacles() {
+    const solids = [...this.level.walls];
+    for (const m of this.machines) {
+      if (m.solid) solids.push(m);
+    }
+    for (const s of this.storageAreas) {
+      if (s.solid) {
+        solids.push({ x: s.rackX, y: s.rackY, w: s.rackW, h: s.rackH });
+      }
+    }
+    return solids;
+  }
+
+  updateWorkers(dt) {
+    for (const wk of this.workers) {
+      if (!wk.path || wk.path.length < 2) continue;
+      const target = wk.path[wk.targetIndex];
+      const dx = target.x - wk.x;
+      const dy = target.y - wk.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 3) {
+        wk.targetIndex = (wk.targetIndex + 1) % wk.path.length;
+      } else {
+        wk.x += (dx / dist) * wk.speed * dt;
+        wk.y += (dy / dist) * wk.speed * dt;
+      }
+    }
+  }
+
+  updateCrates(dt) {
+    for (let i = this.crates.length - 1; i >= 0; i--) {
+      const c = this.crates[i];
+      c.age += dt;
+      if (c.age >= c.maxAge) {
+        if (this.player.carrying === c.id) {
+          this.player.carrying = null;
+        }
+        this.particles.burst(c.x, c.y, '#ef4444', 12, 95);
+        this.particles.floatingText(c.x, c.y - 10, 'EXPIRED!', '#ef4444');
+        this.crates.splice(i, 1);
+        this.damagePlayer('A crate expired on the floor!');
+        continue;
+      }
+
+      if (c.carried) continue;
+
+      // Apply conveyor velocity
+      c.onBelt = false;
+      for (const belt of this.conveyors) {
+        if (
+          c.x >= belt.x &&
+          c.x <= belt.x + belt.w &&
+          c.y >= belt.y &&
+          c.y <= belt.y + belt.h
+        ) {
+          c.onBelt = true;
+          c.x += belt.dirX * belt.speed * dt;
+          c.y += belt.dirY * belt.speed * dt;
+          break;
+        }
+      }
+
+      // Clamp inside walls
+      c.x = Math.max(54, Math.min(FactoryShift.Config.CANVAS_WIDTH - 54, c.x));
+      c.y = Math.max(54, Math.min(FactoryShift.Config.CANVAS_HEIGHT - 54, c.y));
+
+      // Check delivery bays
+      for (const bay of this.level.bays) {
+        if (
+          c.x >= bay.x &&
+          c.x <= bay.x + bay.w &&
+          c.y >= bay.y &&
+          c.y <= bay.y + bay.h
+        ) {
+          this.resolveDelivery(c, bay, i);
+          break;
+        }
+      }
+    }
+  }
+
+  resolveDelivery(crate, bay, index) {
+    this.crates.splice(index, 1);
+    if (crate.type === bay.type) {
+      const info = FactoryShift.Config.CRATE_TYPES[crate.type];
+      this.delivered += 1;
+      const pts = 100 + Math.round(Math.max(0, crate.maxAge - crate.age) * 3);
+      this.score += pts;
+      this.saveHighScore();
+      this.audio.playDeliver();
+      this.particles.burst(crate.x, crate.y, info.color, 18, 130);
+      this.particles.floatingText(crate.x, crate.y - 12, `+${pts}`, '#10b981');
+      this.ui.setStatus(`Delivered Crate ${info.label}! (${this.delivered}/${this.level.quota})`);
+
+      if (this.delivered >= this.level.quota) {
+        this.completeLevel();
+      }
+    } else {
+      this.audio.playError();
+      this.particles.burst(crate.x, crate.y, '#ef4444', 16, 120);
+      this.particles.floatingText(crate.x, crate.y - 12, 'WRONG BAY!', '#ef4444');
+      this.damagePlayer('Wrong shipping bay! Check crate label.');
+    }
+  }
+
+  updateHazards(dt) {
+    // Steam vents
+    for (const v of this.steamVents) {
+      v.timer = (v.timer + dt) % v.interval;
+      v.active = v.timer >= v.interval - v.activeDuration;
+      v.warning = !v.active && v.timer >= v.interval - v.activeDuration - 0.9;
+
+      if (v.active) {
+        if (Math.random() < 0.35) {
+          this.particles.steam(v.x, v.y, 1);
+        }
+        if (Math.hypot(this.player.x - v.x, this.player.y - v.y) < v.radius + this.player.radius - 4) {
+          this.damagePlayer('Hit by steam vent!');
+        }
+      }
+    }
+
+    // Patrol drones
+    for (const d of this.drones) {
+      const target = d.path[d.targetIndex];
+      const dx = target.x - d.x;
+      const dy = target.y - d.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 4) {
+        d.targetIndex = (d.targetIndex + 1) % d.path.length;
+      } else {
+        d.x += (dx / dist) * d.speed * dt;
+        d.y += (dy / dist) * d.speed * dt;
+        d.angle = Math.atan2(dy, dx);
+      }
+
+      if (Math.hypot(this.player.x - d.x, this.player.y - d.y) < d.radius + this.player.radius - 3) {
+        this.damagePlayer('Collided with patrol drone!');
+      }
+    }
+  }
+
+  handleAction() {
+    const p = this.player;
+
+    // 1. Check nearby diverter switch first when not carrying
+    if (!p.carrying) {
+      for (const sw of this.switches) {
+        if (Math.hypot(p.x - sw.x, p.y - sw.y) < 56) {
+          sw.state = sw.state === 0 ? 1 : 0;
+          const belt = this.conveyors.find((b) => b.id === sw.beltId);
+          if (belt) {
+            const dir = sw.state === 0 ? sw.dirA : sw.dirB;
+            belt.dirX = dir.x;
+            belt.dirY = dir.y;
+          }
+          this.audio.playSwitch();
+          this.particles.burst(sw.x, sw.y, '#fbbf24', 8, 70);
+          this.ui.setStatus('Conveyor diverter flipped.');
+          return;
+        }
+      }
+    }
+
+    // 2. Drop carried crate
+    if (p.carrying) {
+      const crate = this.crates.find((c) => c.id === p.carrying);
+      if (crate) {
+        crate.carried = false;
+        crate.x = Math.max(54, Math.min(906, p.x + p.dirX * FactoryShift.Config.DROP_OFFSET));
+        crate.y = Math.max(54, Math.min(522, p.y + p.dirY * FactoryShift.Config.DROP_OFFSET));
+        this.audio.playDrop();
+      }
+      p.carrying = null;
+      return;
+    }
+
+    // 3. Grab nearest crate
+    let nearest = null;
+    let bestDist = FactoryShift.Config.GRAB_RANGE;
+    for (const c of this.crates) {
+      if (c.carried) continue;
+      const dist = Math.hypot(c.x - p.x, c.y - p.y);
+      if (dist < bestDist) {
+        bestDist = dist;
+        nearest = c;
+      }
+    }
+    if (nearest) {
+      nearest.carried = true;
+      p.carrying = nearest.id;
+      this.audio.playGrab();
+    }
+  }
+
+  damagePlayer(reason) {
+    if (this.player.invuln > 0) return;
+    this.lives -= 1;
+    this.player.invuln = FactoryShift.Config.INVULN_TIME;
+    this.audio.playDamage();
+    this.particles.burst(this.player.x, this.player.y, '#ef4444', 14, 110);
+    this.ui.setStatus(reason);
+
+    if (this.lives <= 0) {
+      this.triggerGameOver(reason);
+    }
+  }
+
+  completeLevel() {
+    const timeBonus = Math.round(this.timeLeft * 10);
+    this.score += timeBonus;
+    this.saveHighScore();
+    this.audio.playWin();
+
+    if (this.levelIndex + 1 >= FactoryShift.Levels.length) {
+      this.ui.showVictory(this.score, this.highScore);
+      this.setState(FactoryShift.Config.STATES.VICTORY);
+    } else {
+      this.ui.showLevelComplete(this.level.name, this.delivered, timeBonus, this.score);
+      this.setState(FactoryShift.Config.STATES.LEVEL_COMPLETE);
+    }
+  }
+
+  triggerGameOver(reason) {
+    this.saveHighScore();
+    this.audio.playError();
+    this.ui.showGameOver(reason, this.score, this.highScore);
+    this.setState(FactoryShift.Config.STATES.GAME_OVER);
+  }
+
+  circleRectOverlap(cx, cy, r, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy < r * r;
+  }
+
+  syncHUD() {
+    this.ui.updateHUD({
+      level: `${this.levelIndex + 1} / ${FactoryShift.Levels.length}`,
+      quota: `${this.delivered} / ${this.level.quota}`,
+      score: String(this.score).padStart(4, '0'),
+      time: this.formatTime(this.timeLeft),
+      lives: '♥'.repeat(Math.max(0, this.lives)) + '♡'.repeat(Math.max(0, 3 - this.lives)),
+    });
+  }
+
+  formatTime(sec) {
+    const s = Math.ceil(sec);
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  render() {
+    this.renderer.render(
+      {
+        level: this.level,
+        conveyors: this.conveyors,
+        switches: this.switches,
+        crates: this.crates,
+        steamVents: this.steamVents,
+        drones: this.drones,
+        storageAreas: this.storageAreas,
+        machines: this.machines,
+        workers: this.workers,
+        player: this.player,
+        particles: this.particles,
+      },
+      this.elapsedTime
+    );
+  }
+};

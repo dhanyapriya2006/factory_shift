@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G0298: Factory Shift</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header / HUD -->
+    <header id="hud" class="hud" aria-label="Game HUD">
+      <div class="hud-brand">
+        <span class="badge">G0298</span>
+        <h1>FACTORY SHIFT</h1>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-box">
+          <span class="stat-label">SHIFT</span>
+          <span id="hud-level" class="stat-value">1 / 2</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">QUOTA</span>
+          <span id="hud-quota" class="stat-value">0 / 8</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0000</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">TIME</span>
+          <span id="hud-time" class="stat-value">01:30</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">INTEGRITY</span>
+          <span id="hud-lives" class="stat-value hearts">♥♥♥</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
+        <button id="btn-restart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↺</button>
+      </div>
+    </header>
+
+    <!-- Main Canvas Stage -->
+    <main id="stage" class="stage">
+      <canvas id="gameCanvas" width="960" height="576"></canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="overlay-menu" class="overlay active" aria-live="polite">
+        <div class="panel">
+          <div class="panel-tag">INDUSTRIAL LOGISTICS SIMULATION</div>
+          <h2>G0298: FACTORY SHIFT</h2>
+          <p class="subtitle">
+            Keep the floor moving. Grab crates from the conveyors, flip diverter switches,
+            dodge steam vents &amp; patrol drones, and deliver cargo to the matching shipping bays.
+          </p>
+
+          <div class="level-select">
+            <button id="btn-start-l1" class="btn btn-primary">
+              <span>▶ SHIFT 1: ASSEMBLY LINE</span>
+            </button>
+            <button id="btn-start-l2" class="btn btn-secondary">
+              <span>▶ SHIFT 2: NIGHT OVERDRIVE</span>
+            </button>
+          </div>
+
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd> Move</div>
+            <div><kbd>Space</kbd> / <kbd>E</kbd> Grab / Drop / Switch</div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd> Pause</div>
+            <div><kbd>R</kbd> Restart Shift</div>
+          </div>
+
+          <div class="highscore-row">
+            BEST SCORE: <span id="menu-highscore">0000</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="overlay-pause" class="overlay" aria-live="polite">
+        <div class="panel panel-compact">
+          <div class="panel-tag">SHIFT PAUSED</div>
+          <h2>STANDBY</h2>
+          <div class="button-stack">
+            <button id="btn-resume" class="btn btn-primary">RESUME SHIFT</button>
+            <button id="btn-pause-restart" class="btn btn-secondary">RESTART LEVEL</button>
+            <button id="btn-pause-menu" class="btn btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section id="overlay-level-complete" class="overlay" aria-live="polite">
+        <div class="panel panel-compact">
+          <div class="panel-tag tag-success">QUOTA MET</div>
+          <h2 id="lc-title">SHIFT COMPLETE</h2>
+          <div class="summary-stats">
+            <div><span>Delivered</span><strong id="lc-delivered">0</strong></div>
+            <div><span>Time Bonus</span><strong id="lc-bonus">+0</strong></div>
+            <div><span>Total Score</span><strong id="lc-score">0</strong></div>
+          </div>
+          <div class="button-stack">
+            <button id="btn-next-level" class="btn btn-primary">NEXT SHIFT ▶</button>
+            <button id="btn-lc-menu" class="btn btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="overlay-gameover" class="overlay" aria-live="polite">
+        <div class="panel panel-compact">
+          <div class="panel-tag tag-danger">LINE HALTED</div>
+          <h2>SHIFT FAILED</h2>
+          <p id="go-reason" class="subtitle">Too many damaged crates or time expired.</p>
+          <div class="summary-stats">
+            <div><span>Score</span><strong id="go-score">0</strong></div>
+            <div><span>Best</span><strong id="go-best">0</strong></div>
+          </div>
+          <div class="button-stack">
+            <button id="btn-retry" class="btn btn-primary">RETRY SHIFT</button>
+            <button id="btn-go-menu" class="btn btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Victory Overlay -->
+      <section id="overlay-victory" class="overlay" aria-live="polite">
+        <div class="panel panel-compact">
+          <div class="panel-tag tag-success">ALL SHIFTS CLEARED</div>
+          <h2>PROMOTED!</h2>
+          <p class="subtitle">You mastered both shifts of G0298 Factory Shift.</p>
+          <div class="summary-stats">
+            <div><span>Final Score</span><strong id="vic-score">0</strong></div>
+            <div><span>Best Score</span><strong id="vic-best">0</strong></div>
+          </div>
+          <div class="button-stack">
+            <button id="btn-play-again" class="btn btn-primary">PLAY AGAIN</button>
+            <button id="btn-vic-menu" class="btn btn-ghost">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Status Bar -->
+    <footer class="footer-bar">
+      <span id="status-message">Ready for shift assignment.</span>
+      <span class="footer-hint">Deliver Amber, Cyan &amp; Crimson crates to matching bays. Wrong bay = integrity loss!</span>
+    </footer>
+  </div>
+
+  <!-- Ordered Scripts (works over HTTP and file:// without CORS issues) -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
